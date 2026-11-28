@@ -64,7 +64,7 @@ public final class StatsService implements AutoCloseable {
         if (schedule) worker.scheduleWithFixedDelay(this::dispatch, 100, 100, TimeUnit.MILLISECONDS);
     }
     static String validMode(String value) {
-        return Set.of("overall", "eight_one", "eight_two", "four_three", "four_four", "two_four").contains(value) ? value : "overall";
+        return Arrays.asList("overall", "eight_one", "eight_two", "four_three", "four_four", "two_four").contains(value) ? value : "overall";
     }
     public String suffix(UUID uuid) {
         synchronized (cache) {
@@ -163,12 +163,25 @@ public final class StatsService implements AutoCloseable {
             return "pending";
         }
     }
-    record AlertStats(long stars, long finalKills, long finalDeaths) {
+    /** Java 8 compatible value class (shared with the Forge 1.8.9 mod). */
+    static final class AlertStats {
+        final long stars, finalKills, finalDeaths;
+        AlertStats(long stars, long finalKills, long finalDeaths) { this.stars = stars; this.finalKills = finalKills; this.finalDeaths = finalDeaths; }
+        long stars() { return stars; }
+        long finalKills() { return finalKills; }
+        long finalDeaths() { return finalDeaths; }
         boolean qualifies() {
             return stars > 400 || java.math.BigInteger.valueOf(finalKills)
                 .compareTo(java.math.BigInteger.valueOf(finalDeaths).multiply(java.math.BigInteger.valueOf(5))) > 0;
         }
         String fkdr() { return ratio(finalKills, finalDeaths); }
+    }
+    /** Where worker events go: agent.log in the Badlion agent, the Forge log in the mod. Values never include keys. */
+    static volatile java.util.function.Consumer<String> logger;
+    private static void log(String message) { java.util.function.Consumer<String> target = logger; if (target != null) target.accept(message); }
+    private static String urlEncode(String value) {
+        try { return URLEncoder.encode(value, "UTF-8"); }
+        catch (UnsupportedEncodingException impossible) { throw new IllegalStateException(impossible); }
     }
     DisplaySettings displaySettings() { return display; }
     /** Cells carry values only; category labels are rendered once in the table header. */
@@ -276,7 +289,7 @@ public final class StatsService implements AutoCloseable {
             entry.statsDue = nextDue(r, entry.stats != null && entry.stats.status == null, hypixel, completed);
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-            if (!closed) { statsStatus(entry, "§eBW:?"); entry.statsDue = clock.getAsLong() + 60000; Agent.log("Hypixel worker: " + e.getClass().getSimpleName()); }
+            if (!closed) { statsStatus(entry, "§eBW:?"); entry.statsDue = clock.getAsLong() + 60000; log("Hypixel worker: " + e.getClass().getSimpleName()); }
         }
     }
     private void fetchUrchin(UUID uuid, Entry entry) {
@@ -288,7 +301,7 @@ public final class StatsService implements AutoCloseable {
         if (now < urchin.until) { entry.blacklist = " §eU:LIMIT"; entry.blacklistDue = urchin.until; return; }
         try {
             if (!awaitPermit(urchin, 1000)) return;
-            String address = "https://urchin.ws/player/" + uuid + "?key=" + URLEncoder.encode(key, StandardCharsets.UTF_8) + "&sources=GAME";
+            String address = "https://urchin.ws/player/" + uuid + "?key=" + urlEncode(key) + "&sources=GAME";
             Reply r = transport.fetch(address, "", "");
             if (closed) return;
             long completed = clock.getAsLong(); updateGate(urchin, r, completed);
@@ -298,7 +311,7 @@ public final class StatsService implements AutoCloseable {
             entry.blacklistDue = urchin.invalidKey ? Long.MAX_VALUE : Math.max(completed + cacheMillis, urchin.until);
         } catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-            if (!closed) { entry.blacklist = " §eU:?"; entry.blacklistDue = clock.getAsLong() + 60000; Agent.log("Urchin worker: " + e.getClass().getSimpleName()); }
+            if (!closed) { entry.blacklist = " §eU:?"; entry.blacklistDue = clock.getAsLong() + 60000; log("Urchin worker: " + e.getClass().getSimpleName()); }
         }
     }
     private boolean awaitPermit(Gate gate, long intervalMillis) throws InterruptedException {
@@ -333,7 +346,7 @@ public final class StatsService implements AutoCloseable {
                     if (urchinChanged) { entry.blacklist = " §8U:…"; entry.blacklistDue = 0; }
                 }
             }
-            Agent.log("API settings reloaded (values omitted)");
+            log("API settings reloaded (values omitted)");
         } catch (IOException | RuntimeException ignored) { /* Retain working credentials if a file read fails. */ }
     }
     static String label(int code) {
@@ -368,7 +381,17 @@ public final class StatsService implements AutoCloseable {
         if (gate.invalidKey) return Long.MAX_VALUE;
         return Math.max(now + (r.code == 200 && valid ? 300000 : 60000), gate.until);
     }
-    static record Reply(int code, String body, String remaining, String reset, String retryAfter) { }
+    static final class Reply {
+        final int code; final String body, remaining, reset, retryAfter;
+        Reply(int code, String body, String remaining, String reset, String retryAfter) {
+            this.code = code; this.body = body; this.remaining = remaining; this.reset = reset; this.retryAfter = retryAfter;
+        }
+        int code() { return code; }
+        String body() { return body; }
+        String remaining() { return remaining; }
+        String reset() { return reset; }
+        String retryAfter() { return retryAfter; }
+    }
     private Reply fetch(String address, String header, String key) {
         HttpURLConnection conn = null;
         try {
@@ -392,7 +415,7 @@ public final class StatsService implements AutoCloseable {
                         if (closed || System.nanoTime() > deadline || buffer.size() + count > 2 * 1024 * 1024) return new Reply(0, "", "", "", "");
                         buffer.write(chunk, 0, count);
                     }
-                    body = buffer.toString(StandardCharsets.UTF_8);
+                    body = new String(buffer.toByteArray(), StandardCharsets.UTF_8);
                 }
             }
             return new Reply(code, body, header(conn, "RateLimit-Remaining"), header(conn, "RateLimit-Reset"), header(conn, "Retry-After"));
@@ -412,7 +435,11 @@ public final class StatsService implements AutoCloseable {
         return parseValues(json, mode).format(settings);
     }
     /** Store only formatted counters, not complete Hypixel profiles, in the cache. */
-    private record ParsedStats(Map<Category, String> fields, String status, long stars, long finalKills, long finalDeaths) {
+    private static final class ParsedStats {
+        final Map<Category, String> fields; final String status; final long stars, finalKills, finalDeaths;
+        ParsedStats(Map<Category, String> fields, String status, long stars, long finalKills, long finalDeaths) {
+            this.fields = fields; this.status = status; this.stars = stars; this.finalKills = finalKills; this.finalDeaths = finalDeaths;
+        }
         String format(DisplaySettings settings) {
             if (!settings.anyStats()) return "";
             if (status != null) return status;
@@ -421,7 +448,7 @@ public final class StatsService implements AutoCloseable {
             return String.join(" ", visible);
         }
     }
-    private static ParsedStats unavailable(String message) { return new ParsedStats(Map.of(), message, 0, 0, 0); }
+    private static ParsedStats unavailable(String message) { return new ParsedStats(Collections.emptyMap(), message, 0, 0, 0); }
     private static ParsedStats parseValues(String json, String mode) {
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
@@ -452,7 +479,7 @@ public final class StatsService implements AutoCloseable {
             fields.put(Category.BEDS_LOST, countColor(Category.BEDS_LOST, bedsLost) + compact(bedsLost) + " BLost");
             fields.put(Category.KDR, kdrColor(normalKills, normalDeaths) + ratio(normalKills, normalDeaths) + " KDR");
             fields.put(Category.BBLR, bblrColor(bedsBroken, bedsLost) + ratio(bedsBroken, bedsLost) + " BBLR");
-            return new ParsedStats(Map.copyOf(fields), null, stars, kills, deaths);
+            return new ParsedStats(Collections.unmodifiableMap(new LinkedHashMap<>(fields)), null, stars, kills, deaths);
         } catch (RuntimeException e) { return unavailable("§eBW:?"); }
     }
     /** Display only the category, never the free-form reason or reporting player's name. */
@@ -497,12 +524,13 @@ public final class StatsService implements AutoCloseable {
     }
     static String compact(long n) { return n >= 10000 ? String.format(Locale.ROOT, "%.1fk", n / 1000d) : Long.toString(n); }
     static String countColor(Category category, long count) {
-        long[] thresholds = switch (category) {
-            case WINS -> WIN_COLORS;
-            case FINAL_DEATHS -> FINAL_DEATH_COLORS;
-            case BEDS_BROKEN, BEDS_LOST -> BED_COLORS;
-            default -> throw new IllegalArgumentException("Unsupported count color category");
-        };
+        long[] thresholds;
+        switch (category) {
+            case WINS: thresholds = WIN_COLORS; break;
+            case FINAL_DEATHS: thresholds = FINAL_DEATH_COLORS; break;
+            case BEDS_BROKEN: case BEDS_LOST: thresholds = BED_COLORS; break;
+            default: throw new IllegalArgumentException("Unsupported count color category");
+        }
         for (int tier = thresholds.length - 1; tier >= 0; tier--)
             if (count >= thresholds[tier]) return TIER_COLORS[tier];
         return "§7";

@@ -5,3 +5,6 @@
 *.cmd text eol=crlf
 *.png binary
 *.ico binary
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

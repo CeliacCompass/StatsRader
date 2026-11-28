@@ -53,6 +53,7 @@ public final class Agent {
         tabOutcome = "not_requested";
         try {
             if (!inst.isRetransformClassesSupported()) throw new IllegalStateException("JVM erlaubt keine Klassen-Neutransformation");
+            StatsService.logger = Agent::log;
             service = new StatsService(root);
             ServerHosts hosts = ServerHosts.from(DisplaySettings.read(root));
             ClassLoader gameLoader = null;

@@ -109,7 +109,12 @@ final class Prestige {
     };
 
     /** One visible character with the colour code in effect for it. */
-    private record Glyph(String color, char value) { }
+    private static final class Glyph {
+        final String color; final char value;
+        Glyph(String color, char value) { this.color = color; this.value = value; }
+        String color() { return color; }
+        char value() { return value; }
+    }
     private static final List<List<Glyph>> PARSED = new ArrayList<>();
     static {
         for (String template : TEMPLATES) {
@@ -120,7 +125,7 @@ final class Prestige {
                 if (c == '§' && i + 1 < template.length()) { color = "§" + template.charAt(++i); continue; }
                 glyphs.add(new Glyph(color, c));
             }
-            PARSED.add(List.copyOf(glyphs));
+            PARSED.add(java.util.Collections.unmodifiableList(glyphs));
         }
     }
 

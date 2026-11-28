@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "statsrader",
+    "name": "StatsRader",
+    "description": "Bedwars stats in the Tab list and under nametags, Urchin tags, automatic /who and match alerts for Hypixel.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "authorList": ["Matteo Aebischer"],
+    "url": "https://github.com/CeliacCompass/StatsRader"
+  }
+]

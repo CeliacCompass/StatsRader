@@ -5,7 +5,7 @@ import java.util.*;
 /** Explicit additional addresses; an alias never grants access to its subdomains. */
 public final class ServerHosts {
     public final Set<String> aliases;
-    private ServerHosts(Set<String> aliases) { this.aliases = Set.copyOf(aliases); }
+    private ServerHosts(Set<String> aliases) { this.aliases = Collections.unmodifiableSet(new LinkedHashSet<>(aliases)); }
     public static String normalize(String value) {
         if (value == null) throw new IllegalArgumentException("Serveradresse fehlt");
         String host = value.trim().toLowerCase(Locale.ROOT);
@@ -22,7 +22,7 @@ public final class ServerHosts {
     }
     public static ServerHosts parse(String value) {
         Set<String> hosts = new TreeSet<>();
-        if (value != null && !value.isBlank()) for (String host : value.split(",")) hosts.add(normalize(host));
+        if (value != null && !value.trim().isEmpty()) for (String host : value.split(",")) hosts.add(normalize(host));
         return new ServerHosts(hosts);
     }
     public static ServerHosts from(Properties properties) { return parse(properties.getProperty("hypixelAliases", "")); }

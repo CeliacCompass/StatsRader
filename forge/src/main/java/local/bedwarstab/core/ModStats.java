@@ -1,0 +1,59 @@
+package local.bedwarstab.core;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import local.bedwarstab.config.DisplaySettings;
+import local.bedwarstab.config.DisplaySettings.Category;
+
+/**
+ * Public entry to the stats logic the desktop app and the Badlion agent already use. The shared classes stay
+ * package-private; this facade lives in their package inside the Forge mod so the mod reuses them unchanged.
+ */
+public final class ModStats implements AutoCloseable {
+    private final StatsService service;
+
+    public ModStats(Path dataRoot, Consumer<String> log) throws IOException {
+        StatsService.logger = log;
+        service = new StatsService(dataRoot);
+    }
+
+    public DisplaySettings displaySettings() { return service.displaySettings(); }
+    public void applyDisplaySettings(DisplaySettings settings) { service.applyDisplaySettings(settings); }
+    /** One cell per requested column; never waits on the network. */
+    public String[] tableCells(UUID uuid, List<Category> columns) { return service.tableCells(uuid, columns); }
+    /** Stars and FKDR for the line under the nametag; null while loading. */
+    public String nametagLine(UUID uuid) { return service.nametagStats(uuid); }
+
+    public void requestAlertStats(UUID uuid) { service.requestAlertStats(uuid); }
+    /** Null while loading or when the player has no profile; see {@link #alertState}. */
+    public Alert alert(UUID uuid) {
+        StatsService.AlertStats stats = service.alertStats(uuid);
+        return stats == null ? null : new Alert(stats.stars(), stats.fkdr(), stats.qualifies());
+    }
+    /** "pending", "nick_or_unavailable" or an error state. */
+    public String alertState(UUID uuid) { return service.alertState(uuid); }
+
+    public static String prestige(long stars) { return Prestige.format(stars); }
+
+    @Override public void close() { service.close(); }
+
+    public static final class Alert {
+        public final long stars; public final String fkdr; public final boolean qualifies;
+        Alert(long stars, String fkdr, boolean qualifies) { this.stars = stars; this.fkdr = fkdr; this.qualifies = qualifies; }
+    }
+
+    /** Detects the start of a Bed Wars round from the sidebar, exactly like the Badlion version. */
+    public static final class Rounds {
+        private final RoundStartTracker tracker = new RoundStartTracker();
+        /** True once per round, shortly after the sidebar switches from the waiting lobby to the match. */
+        public boolean started(Object world, boolean hypixel, String title, List<String> lines, long nowMillis) {
+            return tracker.observe(world, hypixel, RoundStartTracker.phase(title, lines), nowMillis);
+        }
+        public static boolean waiting(String title, List<String> lines) {
+            return RoundStartTracker.phase(title, lines) == RoundStartTracker.Phase.WAITING;
+        }
+    }
+}

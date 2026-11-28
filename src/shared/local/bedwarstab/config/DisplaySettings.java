@@ -26,7 +26,7 @@ public final class DisplaySettings {
     }
     private final Set<Category> enabled;
     private final boolean statsEnabled;
-    public DisplaySettings(Set<Category> enabled) { this.enabled = Set.copyOf(enabled); statsEnabled = enabled.stream().anyMatch(c -> c != Category.BLACKLIST); }
+    public DisplaySettings(Set<Category> enabled) { this.enabled = Collections.unmodifiableSet(enabled.isEmpty() ? EnumSet.noneOf(Category.class) : EnumSet.copyOf(enabled)); statsEnabled = enabled.stream().anyMatch(c -> c != Category.BLACKLIST); }
     public boolean enabled(Category category) { return enabled.contains(category); }
     public boolean anyStats() { return statsEnabled; }
     public boolean any() { return !enabled.isEmpty(); }

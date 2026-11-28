@@ -1,0 +1,6 @@
+# Gradle and Loom output, downloaded Minecraft/Forge files and the development game folder
+.gradle/
+build/
+run/
+.vscode/
+.idea/
