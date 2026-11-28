@@ -7,8 +7,10 @@
 
 ## Download
 
-Die portable **StatsRader-Portable.exe** findest du unter [Releases](https://github.com/CeliacCompass/StatsRader/releases).
-Nur eine Datei mit rund 6 MB, ohne Installation. Ab Version 0.4 ist die App in Rust (Tauri) geschrieben und startet in unter einer Sekunde; Java wird nicht mehr mitgeliefert, weil Minecraft seine eigene Java-Version mitbringt. Benötigt werden Windows 10/11 mit 64 Bit (WebView2 ist dort bereits enthalten), Badlion und Minecraft **1.8.9**.
+Den Installer **StatsRader_…_x64-setup.exe** findest du unter [Releases](https://github.com/CeliacCompass/StatsRader/releases).
+Rund 3 MB, installiert nur für dein Windows-Konto (keine Admin-Rechte), mit Startmenü-Eintrag und Deinstallation über die Windows-Einstellungen. **Updates kommen automatisch:** Beim Start meldet die App eine neue Version, ein Klick installiert sie. Jedes Update ist digital signiert und wird vor der Installation geprüft.
+
+Ab Version 0.4 ist die App in Rust (Tauri) geschrieben und startet in unter einer Sekunde; Java wird nicht mehr mitgeliefert, weil Minecraft seine eigene Java-Version mitbringt. Benötigt werden Windows 10/11 mit 64 Bit (WebView2 ist dort bereits enthalten), Badlion und Minecraft **1.8.9**.
 
 Zum Benutzen brauchst du nur die EXE aus Releases. Die Ordner hier enthalten Quellcode, Tests, Grafiken und Build-Werkzeuge für die Entwicklung.
 
@@ -53,7 +55,7 @@ Die EXE ist noch nicht digital signiert. Zu jedem Download gehört eine SHA-256-
 ## Entwicklung
 
 Build, Voraussetzungen und Tests: [docs/BUILD.md](docs/BUILD.md).
-Die Desktop-App liegt in [`desktop/`](desktop) (Rust/Tauri, Oberfläche in HTML/CSS). `tools\desktop.ps1` baut und testet den Java-Teil fürs Spiel, führt die Rust-Tests aus und erzeugt `publish\StatsRader-Portable.exe`. Voraussetzungen: Rust (`winget install Rustlang.Rustup`), Visual Studio Build Tools mit C++ und Node.js.
+Die Desktop-App liegt in [`desktop/`](desktop) (Rust/Tauri, Oberfläche in HTML/CSS). `tools\desktop.ps1` baut und testet den Java-Teil fürs Spiel, führt die Rust-Tests aus, erzeugt den signierten Installer und `latest.json` für die automatischen Updates und prüft die Signatur gegen den öffentlichen Schlüssel der App. Voraussetzungen: Rust (`winget install Rustlang.Rustup`), Visual Studio Build Tools mit C++, Node.js und der private Update-Schlüssel unter `%USERPROFILE%\.tauri\statsrader-updater.key` (nie ins Repository).
 Drittanbieter-Komponenten: [desktop/THIRD-PARTY.txt](desktop/THIRD-PARTY.txt) (Desktop-App ab 0.4) und [packaging/THIRD-PARTY.txt](packaging/THIRD-PARTY.txt) (bisherige Java-App).
 
 Badlion-, Minecraft- und OptiFine-Clientdateien werden nicht mitgeliefert. StatsRader ist kein offizielles Produkt von Badlion, Hypixel, Mojang, Urchin oder Seraph.

@@ -178,6 +178,12 @@ select option { background: #0c2a31; color: var(--text); }
 
 .status p#status { margin: 0; font-size: 12.5px; line-height: 1.5; }
 
+.update { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-radius: 999px; }
+.update[hidden] { display: none; }
+.update p { margin: 0; flex: 1; font-size: 13px; font-weight: 650; }
+.update .btn { height: 34px; padding: 0 16px; }
+.update-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
 .footer { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

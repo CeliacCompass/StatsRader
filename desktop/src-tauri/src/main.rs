@@ -9,6 +9,7 @@ mod hosts;
 mod payload;
 mod properties;
 mod settings;
+mod update;
 mod win;
 
 use std::path::PathBuf;
@@ -89,6 +90,14 @@ async fn set_autostart(app: State<'_, App>, enabled: bool) -> Result<bool, Strin
     tauri::async_runtime::spawn_blocking(move || autostart::set(enabled, &root)).await.map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn check_update(handle: tauri::AppHandle, pending: State<'_, update::Pending>) -> Result<Option<update::Available>, String> {
+    update::check(&handle, &pending).await
+}
+
+#[tauri::command]
+async fn install_update(pending: State<'_, update::Pending>) -> Result<(), String> { update::install(&pending).await }
+
 fn main() {
     win::set_app_user_model_id("CeliacCompass.StatsRader");
     let data = settings::data_dir();
@@ -97,8 +106,10 @@ fn main() {
     if let Ok(dir) = data.clone() { std::thread::spawn(move || { control::cleanup(&dir); }); }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(update::Pending::default())
         .manage(App { data, root })
-        .invoke_handler(tauri::generate_handler![load_settings, save_settings, list_games, without_hint, game_action, start_badlion, get_autostart, set_autostart])
+        .invoke_handler(tauri::generate_handler![load_settings, save_settings, list_games, without_hint, game_action, start_badlion, get_autostart, set_autostart, check_update, install_update])
         .run(tauri::generate_context!())
         .expect("StatsRader konnte nicht starten");
 }

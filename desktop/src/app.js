@@ -124,6 +124,25 @@ async function init() {
 
   refreshGames();
   setInterval(refreshGames, 2000);
+  // Look for a signed update shortly after start; a failed check (e.g. offline) stays silent.
+  setTimeout(checkUpdate, 1500);
+}
+
+// ---------- updates ----------
+async function checkUpdate() {
+  let available;
+  try { available = await invoke("check_update"); } catch { return; }
+  if (!available) return;
+  $("update-text").textContent = `Update ${available.version} verfügbar (du hast ${available.current})`;
+  $("update").hidden = false;
+}
+if (invoke) {
+  $("update-later").addEventListener("click", () => { $("update").hidden = true; });
+  $("update-install").addEventListener("click", () => busy([$("update-install"), $("update-later")], async () => {
+    $("update-text").textContent = "Update wird geladen und geprüft … StatsRader startet danach neu.";
+    try { await invoke("install_update"); }
+    catch (e) { $("update-text").textContent = message(e); }
+  }));
 }
 
 init();
