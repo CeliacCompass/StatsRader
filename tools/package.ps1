@@ -16,7 +16,7 @@ New-Item -ItemType Directory -Path $payload,$publishRoot,(Join-Path $payload 'di
 foreach ($file in @('launcher.jar','agent.jar','bridge.jar','core.jar','screens.jar')) {
     Copy-Item -LiteralPath (Join-Path $releaseRoot "dist\$file") -Destination (Join-Path $payload "dist\$file")
 }
-& (Join-Path $jdkRoot 'bin\jlink.exe') --add-modules java.desktop,java.instrument,java.logging,java.management,jdk.management,jdk.attach,jdk.crypto.ec,jdk.unsupported --strip-debug --no-header-files --no-man-pages --compress=2 --output (Join-Path $payload 'runtime')
+& (Join-Path $jdkRoot 'bin\jlink.exe') --add-modules java.desktop,java.instrument,java.logging,java.management,jdk.management,jdk.attach,jdk.crypto.ec,jdk.unsupported,jdk.incubator.foreign --strip-debug --no-header-files --no-man-pages --compress=2 --output (Join-Path $payload 'runtime')
 if ($LASTEXITCODE -ne 0) { throw 'Portable Java runtime creation failed' }
 foreach ($file in @('README-Portable.txt','THIRD-PARTY.txt')) {
     Copy-Item -LiteralPath (Join-Path $projectRoot "packaging\$file") -Destination (Join-Path $payload $file)
@@ -82,8 +82,26 @@ $digestFile = Join-Path $packageRoot 'payload.sha256'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (!(Test-Path -LiteralPath $compiler)) { throw '.NET Framework C# compiler missing' }
 $output = Join-Path $publishRoot ('StatsRader-0.3.2-beta.9-' + $releaseId + '-win-x64.exe')
-& $compiler /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$(Join-Path $projectRoot 'assets\statsrader.ico')" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.IO.Compression.dll "/win32manifest:$(Join-Path $projectRoot 'packaging\portable.manifest')" "/resource:$zip,payload.zip" "/resource:$manifest,payload.manifest" "/resource:$digestFile,payload.sha256" "/out:$output" (Join-Path $projectRoot 'packaging\Portable.cs')
+& $compiler /nologo /target:winexe /platform:x64 /optimize+ "/win32icon:$(Join-Path $projectRoot 'assets\statsrader.ico')" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.IO.Compression.dll "/win32manifest:$(Join-Path $projectRoot 'packaging\portable.manifest')" "/resource:$zip,payload.zip" "/resource:$manifest,payload.manifest" "/resource:$digestFile,payload.sha256" "/resource:$(Join-Path $projectRoot 'assets\statsrader-icon.png'),statsrader-icon.png" "/out:$output" (Join-Path $projectRoot 'packaging\Portable.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Portable EXE compilation failed' }
+
+# Taskbar pinning: the Start menu shortcut must carry the same AppUserModelID as the app.
+# Uses a test folder only; the real Start menu is never touched by the build.
+$shortcutRoot = Join-Path $packageRoot 'shortcut test'
+$movedExe = Join-Path $shortcutRoot 'Moved\StatsRader.exe'
+New-Item -ItemType Directory -Path (Split-Path $movedExe -Parent) -Force | Out-Null
+Set-Content -LiteralPath $movedExe -Value 'placeholder' -Encoding ascii
+$shortcutTest = Join-Path $packageRoot 'ShortcutTest.exe'
+& $compiler /nologo /target:exe /platform:x64 /main:ShortcutTest /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.IO.Compression.dll "/out:$shortcutTest" (Join-Path $projectRoot 'packaging\Portable.cs') (Join-Path $projectRoot 'tests\packaging\ShortcutTest.cs')
+if ($LASTEXITCODE -ne 0) { throw 'Shortcut test compilation failed' }
+& $shortcutTest $shortcutRoot $output $movedExe
+if ($LASTEXITCODE -ne 0) { throw 'Shortcut test failed' }
+# Independent check through the Windows shell itself.
+$shell = New-Object -ComObject Shell.Application
+$shortcutId = $shell.NameSpace($shortcutRoot).ParseName('StatsRader.lnk').ExtendedProperty('System.AppUserModel.ID')
+$shortcutTarget = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $shortcutRoot 'StatsRader.lnk')).TargetPath
+if ($shortcutId -ne 'CeliacCompass.StatsRader' -or $shortcutTarget -ne $movedExe) { throw "Windows reads a wrong shortcut: '$shortcutId' -> '$shortcutTarget'" }
+Write-Output 'PASS: Windows shell reports the StatsRader AppUserModelID and the current EXE on the shortcut'
 
 # Test the shipped EXE from a new directory, with spaces/Unicode, not from the source checkout.
 $relocated = Join-Path $packageRoot 'Empfaenger Test ü'
@@ -99,7 +117,8 @@ $priorPath = $env:PATH
 try {
     $env:JAVA_HOME = ''
     $env:PATH = Join-Path $env:WINDIR 'System32'
-    & $runtimeJava '-Dfile.encoding=UTF-8' '-Djava.awt.headless=true' -jar (Join-Path $installed 'dist\launcher.jar') --self-check
+    # Same Java flags as Portable.cs, so the taskbar ID is verified with the shipped runtime.
+    & $runtimeJava '--add-modules' 'jdk.incubator.foreign' '--enable-native-access=ALL-UNNAMED' '-Dstatsrader.appId=CeliacCompass.StatsRader' '-Dfile.encoding=UTF-8' '-Djava.awt.headless=true' -jar (Join-Path $installed 'dist\launcher.jar') --self-check
     if ($LASTEXITCODE -ne 0) { throw 'Bundled runtime self-check failed' }
     $fixtureRoot = Get-ChildItem -LiteralPath (Join-Path $projectRoot 'build') -Directory -Filter 'test-*' | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'classes\ManualStartupTest.class') } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (!$fixtureRoot) { throw 'Integration fixture missing; run tools\build.ps1 -Candidate first.' }

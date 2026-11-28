@@ -8,14 +8,12 @@ public final class AttachDiagnostics {
         for (int depth = 0; cause != null && depth < 8; depth++, cause = cause.getCause()) {
             if (cause instanceof InternalError && String.valueOf(cause.getMessage()).matches(
                 "(?s).*Remote thread failed for unknown reason \\(100\\).*")) {
-                return "Java-Attach-Dienst nicht verfügbar (Fehler 100).\n"
-                    + "Die Ziel-JVM hat Attach deaktiviert oder den Attach-Dienst nicht initialisiert. "
-                    + "Der Agent konnte über diesen Weg nicht geladen werden.\n"
-                    + "Mit dem Startparameter -XX:+DisableAttachMechanism ist dieser Ladeweg deaktiviert. "
-                    + "Erneutes Injizieren oder andere API-Keys beheben diese Startkonfiguration nicht.\n"
-                    + "Keys mit Keys speichern sichern, Minecraft und Badlion vollständig beenden, "
-                    + "dann in StatsRader ‚Badlion starten‘ anklicken und Minecraft 1.8.9 starten. "
-                    + "Der Startmodus lädt die App-Verbindung; danach können Inject und Deaktivieren ohne Java-Attach verwendet werden.";
+                return "Dieses Minecraft wurde ohne StatsRader gestartet und lässt sich nachträglich nicht verbinden "
+                    + "(Fehler 100: Badlion sperrt das mit -XX:+DisableAttachMechanism). Erneutes Inject ändert daran nichts.\n"
+                    + "• Ist „Badlion immer mit StatsRader starten“ an: nur Minecraft schließen und im Badlion-Launcher neu starten, dann Inject. "
+                    + "Klappt es dann immer noch nicht, lief der Badlion-Launcher schon vor dem Einschalten: Badlion einmal komplett beenden "
+                    + "(auch das Symbol im Infobereich) und neu öffnen.\n"
+                    + "• Sonst: den Schalter einschalten oder Badlion über „Badlion starten“ in StatsRader öffnen.";
             }
         }
         return "Verbindung fehlgeschlagen: " + failure.getClass().getSimpleName() + ": " + String.valueOf(failure.getMessage());

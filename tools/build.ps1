@@ -24,7 +24,9 @@ foreach ($module in @('bridge','boot','launcher','core','screens')) {
         $cp += ";$(Join-Path $env:APPDATA '.minecraft\libraries\com\google\guava\guava\17.0\guava-17.0.jar')"
         $cp += ";$(Join-Path $env:APPDATA '.minecraft\libraries\com\mojang\authlib\1.5.21\authlib-1.5.21.jar')"
     }
-    & $javac -encoding UTF-8 --release 17 -cp $cp -d $out @sources
+    # The launcher sets the Windows taskbar ID through the foreign-function incubator module of Java 17.
+    $modules = if ($module -eq 'launcher') { @('--add-modules', 'jdk.incubator.foreign') } else { @() }
+    & $javac -encoding UTF-8 --release 17 @modules -cp $cp -d $out @sources
     if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $module" }
 }
 # Bundle dependencies only in the isolated core loader; retain their license files.
@@ -43,7 +45,10 @@ foreach ($dependency in @($asm,$gson)) {
     } finally { $archive.Dispose() }
 }
 $manifest = Join-Path $build 'agent.mf'
-@('Manifest-Version: 1.0','Agent-Class: local.bedwarstab.Boot','Premain-Class: local.bedwarstab.Boot','Can-Retransform-Classes: true','Can-Redefine-Classes: true','') | Set-Content -LiteralPath $manifest -Encoding ascii
+# Java 8 entry point: with the account-wide start option every Java program loads agent.jar, Java 8 ones included.
+& $javac -encoding UTF-8 --release 8 -d (Join-Path $build 'boot') @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src\gate') -Filter '*.java' -Recurse | Select-Object -ExpandProperty FullName)
+if ($LASTEXITCODE -ne 0) { throw 'Compilation failed: gate' }
+@('Manifest-Version: 1.0','Agent-Class: local.bedwarstab.Boot','Premain-Class: local.bedwarstab.PremainGate','Can-Retransform-Classes: true','Can-Redefine-Classes: true','') | Set-Content -LiteralPath $manifest -Encoding ascii
 & $jar --create --file (Join-Path $dist 'agent.jar') --manifest $manifest -C (Join-Path $build 'boot') .
 if ($LASTEXITCODE -ne 0) { throw 'Agent packaging failed' }
 & $jar --create --file (Join-Path $dist 'launcher.jar') --main-class local.bedwarstab.Launcher -C (Join-Path $build 'launcher') . -C (Join-Path $projectRoot 'assets') statsrader-logo.png -C (Join-Path $projectRoot 'assets') statsrader-icon.png

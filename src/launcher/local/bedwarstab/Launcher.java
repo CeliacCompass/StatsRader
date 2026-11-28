@@ -8,6 +8,8 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.time.Duration;
+import java.time.Instant;
 import java.nio.charset.StandardCharsets;
 import local.bedwarstab.config.DataPaths;
 import local.bedwarstab.config.DisplaySettings;
@@ -26,6 +28,7 @@ public final class Launcher {
     private final JTextArea status = new JTextArea("Bereit für deine nächste Runde. Speichere deine Keys, starte Badlion über diese App und klicke im laufenden Spiel auf Inject.");
     private final JLabel connection = new JLabel("Spiel wird gesucht …");
     private final JButton inject = new Theme.ActionButton("Inject", true), detach = new Theme.ActionButton("Deaktivieren", false);
+    private final JCheckBox always = new JCheckBox("Badlion immer mit StatsRader starten");
 
     public static void main(String[] args) throws Exception {
         System.setOut(new PrintStream(System.out, true, StandardCharsets.UTF_8));
@@ -37,7 +40,7 @@ public final class Launcher {
                 try {
                     JPanel view = app.createContent();
                     for (int width : new int[]{1040, 940}) {
-                        app.frame.setContentPane(view); app.frame.setSize(width, 820); app.frame.addNotify(); app.frame.validate();
+                        app.frame.setContentPane(view); app.frame.setSize(width, Math.max(820, view.getPreferredSize().height + 40)); app.frame.addNotify(); app.frame.validate();
                         java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(view.getWidth(), view.getHeight(), java.awt.image.BufferedImage.TYPE_INT_RGB);
                         Graphics2D g = image.createGraphics(); view.printAll(g); g.dispose();
                         Files.createDirectories(Path.of(args[1]));
@@ -53,6 +56,8 @@ public final class Launcher {
             return;
         }
         Path directory = args.length > 0 ? Path.of(args[0]) : ownDistribution();
+        // Optional: without the portable EXE's Java flags the app simply keeps its own taskbar button.
+        try { WindowsTaskbar.register(); } catch (Throwable ignored) { }
         Theme.install();
         SwingUtilities.invokeLater(() -> new Launcher(directory.toAbsolutePath()).show());
     }
@@ -71,6 +76,13 @@ public final class Launcher {
                     if (!Files.isRegularFile(Path.of(System.getProperty("java.home"), "bin/java.exe"))) throw new IOException("Java-Helfer fehlt");
                     java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames();
                     Theme.logo(); Theme.icon();
+                    String appId = System.getProperty(WindowsTaskbar.PROPERTY);
+                    if (appId != null) {
+                        String reported;
+                        try { reported = WindowsTaskbar.register(); }
+                        catch (Throwable failure) { throw new IOException("Taskleisten-Kennung fehlgeschlagen: " + failure.getClass().getSimpleName(), failure); }
+                        if (!appId.equals(reported)) throw new IOException("Taskleisten-Kennung nicht gesetzt");
+                    }
                     System.out.println("PASS: portable distribution, bundled Java, fonts and Attach provider available."); return 0;
                 }
                 if (action.equals("allow-server")) {
@@ -96,7 +108,8 @@ public final class Launcher {
                 if (ProcessHandle.of(Long.parseLong(args[1])).flatMap(p -> p.info().arguments())
                     .map(a -> Arrays.asList(a).contains("-XX:+DisableAttachMechanism")).orElse(false)) {
                     System.err.println("Dieses Spiel wurde ohne die neue App-Verbindung gestartet und sperrt Java-Attach. " +
-                        "Einmal Minecraft und Badlion vollständig schließen und in StatsRader über ‚Badlion starten‘ starten. " +
+                        "Einmal Minecraft und Badlion vollständig schließen und in StatsRader über ‚Badlion starten‘ starten " +
+                        "oder ‚Badlion immer mit StatsRader starten‘ einschalten. " +
                         "Danach funktionieren Inject, Deaktivieren und Key-Wechsel während des Spiels.");
                     return 1;
                 }
@@ -117,20 +130,29 @@ public final class Launcher {
     private void show() {
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setIconImages(Theme.icons());
-        JScrollPane page = new JScrollPane(createContent()); page.setBorder(null); page.getViewport().setBackground(Theme.BG);
-        frame.setContentPane(page);
+        // Undecorated glass window with Apple-style title lights; per-pixel translucency lets Windows' blur show through.
+        frame.setUndecorated(true);
+        boolean perPixel = frame.getGraphicsConfiguration().getDevice()
+            .isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
+        if (perPixel) frame.setBackground(new Color(0, 0, 0, 0));
+        Theme.Backdrop window = new Theme.Backdrop(frame);
+        window.add(new Theme.TitleBar(frame), BorderLayout.NORTH);
+        JScrollPane page = new JScrollPane(createContent()); Theme.scroll(page);
+        window.add(page, BorderLayout.CENTER);
+        frame.setContentPane(window);
         Rectangle desktop = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         frame.setMinimumSize(new Dimension(800, 560)); frame.setSize(Math.min(1040,desktop.width), Math.min(820,desktop.height)); frame.setLocationRelativeTo(null);
-        load(); refresh(); frame.setVisible(true);
+        load(); refresh(); frame.setVisible(true); loadAutostart();
+        // Only let the desktop show through when Windows really blurs it; otherwise stay opaque for readability.
+        if (perPixel && WindowsGlass.blurBehind(frame)) window.setTranslucent(true);
         new javax.swing.Timer(2000, e -> refresh()).start();
     }
     private JPanel createContent() {
-        JPanel panel = new Theme.Canvas(); panel.setBackground(Theme.BG); panel.setBorder(new EmptyBorder(24, 26, 20, 26));
+        JPanel panel = new Theme.Canvas(); panel.setBackground(Theme.BG); panel.setBorder(new EmptyBorder(12, 26, 20, 26));
         JPanel header = Theme.plain(new BorderLayout()); JPanel title = Theme.column();
         Theme.add(title, Theme.label("StatsRader", 30, Theme.TEXT, true));
         Theme.add(title, Theme.label("Deine Lobby. Deine Stats. Dein Überblick.", 13, Theme.MUTED, false)); header.add(title);
-        JLabel badge = Theme.label("  BADLION  /  1.8.9  ", 11, Theme.ACCENT, true);
-        badge.setBorder(new javax.swing.border.CompoundBorder(new javax.swing.border.LineBorder(Theme.LINE,1,true), new EmptyBorder(10,10,10,10)));
+        JLabel badge = new Theme.Pill("BADLION  /  1.8.9");
         JPanel badges = Theme.plain(new FlowLayout(FlowLayout.RIGHT,0,10)); badges.add(badge); header.add(badges, BorderLayout.EAST); panel.add(header, BorderLayout.NORTH);
 
         JPanel sidebar = Theme.card(); sidebar.setPreferredSize(new Dimension(260, 0)); sidebar.setBorder(new EmptyBorder(8,12,18,12));
@@ -158,7 +180,12 @@ public final class Launcher {
         JPanel actions = Theme.plain(new FlowLayout(FlowLayout.LEFT,0,0));
         JButton start = new Theme.ActionButton("Badlion starten",false); start.setToolTipText("Badlion mit StatsRader-Verbindung starten"); start.addActionListener(e -> startBadlion(start));
         actions.add(start); actions.add(Box.createHorizontalStrut(8)); actions.add(inject); actions.add(Box.createHorizontalStrut(8)); actions.add(detach);
-        actions.setMaximumSize(new Dimension(Integer.MAX_VALUE,42)); Theme.add(session,actions);
+        actions.setMaximumSize(new Dimension(Integer.MAX_VALUE,42)); Theme.add(session,actions); Theme.gap(session,14);
+        Theme.toggle(always); always.setEnabled(false);
+        always.setToolTipText("Dann reicht Badlions eigene Verknüpfung; Inject funktioniert trotzdem.");
+        always.addActionListener(e -> toggleAutostart()); Theme.add(session, always); Theme.gap(session,4);
+        Theme.add(session, Theme.label("Auch beim Start über Badlions eigene Verknüpfung. Gilt für alle Java-Programme deines Windows-Kontos;", 11, Theme.MUTED, false));
+        Theme.add(session, Theme.label("vor dem Löschen von StatsRader hier ausschalten, sonst starten Java-Programme nicht mehr.", 11, Theme.MUTED, false));
         Theme.add(right, session); Theme.gap(right,14);
 
         JPanel settings = Theme.card(); Theme.add(settings, Theme.label("Keys & Einstellungen",18,Theme.TEXT,true)); Theme.gap(settings,16);
@@ -178,8 +205,8 @@ public final class Launcher {
         inject.addActionListener(e -> run("attach")); detach.addActionListener(e -> run("detach"));
         JPanel activity = Theme.card(); Theme.add(activity,Theme.label("STATUS",10,Theme.ACCENT,true)); Theme.gap(activity,8);
         status.setEditable(false); status.setLineWrap(true); status.setWrapStyleWord(true); status.setRows(3);
-        status.setFont(Theme.BODY.deriveFont(12f)); status.setForeground(Theme.MUTED); status.setBackground(Theme.CARD); status.setBorder(null);
-        JScrollPane log = new JScrollPane(status); log.setBorder(null); log.getViewport().setBackground(Theme.CARD);
+        status.setFont(Theme.BODY.deriveFont(12f)); status.setForeground(Theme.MUTED); status.setOpaque(false); status.setBorder(null);
+        JScrollPane log = new JScrollPane(status); Theme.scroll(log); // transparent, so the glass card shows through
         log.setPreferredSize(new Dimension(100,60)); Theme.add(activity,log); Theme.add(right,activity);
         panel.add(right,BorderLayout.CENTER);
         JPanel footer = Theme.plain(new BorderLayout()); footer.add(Theme.label("HYPIXEL STATS  +  URCHIN TAGS",10,Theme.MUTED,true));
@@ -203,9 +230,69 @@ public final class Launcher {
                 if (processes.getItemAt(i).pid == selected.pid) processes.setSelectedIndex(i);
         }
         GameProcess current = (GameProcess) processes.getSelectedItem();
-        boolean ready = current != null && RuntimeControl.available(dataRoot, current.pid);
-        connection.setForeground(ready ? Theme.ACCENT : Theme.MUTED);
-        connection.setText(current == null ? "●  Warte auf Minecraft 1.8.9" : ready ? "●  Verbunden · bereit für Inject" : "●  Spiel gefunden · Verbindung noch nicht vorbereitet");
+        GameLink state = current == null ? null : link(current.pid);
+        connection.setForeground(state == GameLink.READY ? Theme.ACCENT : state == GameLink.WITHOUT_STATSRADER ? Theme.WARN : Theme.MUTED);
+        connection.setText(current == null ? "●  Warte auf Minecraft 1.8.9"
+            : state == GameLink.READY ? "●  Verbunden · bereit für Inject"
+            : state == GameLink.STARTING ? "●  Minecraft startet · StatsRader wird vorbereitet"
+            : "●  Ohne StatsRader gestartet · Minecraft neu starten");
+        // Explain once per game instead of letting Inject fail.
+        if (state == GameLink.WITHOUT_STATSRADER && current.pid != explainedPid) { explainedPid = current.pid; status.setText(withoutStatsRaderHint()); }
+    }
+    enum GameLink { READY, STARTING, WITHOUT_STATSRADER }
+    private long explainedPid = -1;
+    private GameLink link(long pid) {
+        return link(dataRoot, pid, ProcessHandle.of(pid).flatMap(p -> p.info().startInstant()).orElse(null), Instant.now());
+    }
+    /**
+     * The startup agent writes startup-<pid>.log as soon as Java starts. A Minecraft without that file was started
+     * without StatsRader; Badlion's attach lock then makes Inject impossible until Minecraft is restarted.
+     * The log must be newer than the process, so a reused PID never counts.
+     */
+    static GameLink link(Path data, long pid, Instant started, Instant now) {
+        if (RuntimeControl.available(data, pid)) return GameLink.READY;
+        if (started == null || Duration.between(started, now).getSeconds() < 20) return GameLink.STARTING;
+        try {
+            if (Files.getLastModifiedTime(data.resolve("startup-" + pid + ".log")).toInstant().isAfter(started.minusSeconds(5))) return GameLink.STARTING;
+        } catch (IOException missing) { }
+        return GameLink.WITHOUT_STATSRADER;
+    }
+    private String withoutStatsRaderHint() {
+        return always.isSelected()
+            ? "Dieses Minecraft lief schon, bevor StatsRader geladen werden konnte, deshalb ist Inject hier nicht möglich. Minecraft im Badlion-Launcher schließen und neu starten, dann Inject. Hilft das nicht, Badlion einmal komplett beenden (auch das Symbol im Infobereich) und neu öffnen."
+            : "Dieses Minecraft wurde ohne StatsRader gestartet, deshalb ist Inject hier nicht möglich. Schalte „Badlion immer mit StatsRader starten“ ein und starte Minecraft neu, oder öffne Badlion über „Badlion starten“.";
+    }
+    /** Reads the account-wide setting and points it at this app version, off the UI thread (PowerShell is slow to start). */
+    private void loadAutostart() {
+        new SwingWorker<Boolean, Void>() {
+            protected Boolean doInBackground() throws Exception { AutostartSetting.refresh(root); return AutostartSetting.enabled(); }
+            protected void done() {
+                try { always.setSelected(get()); } catch (Exception e) { always.setSelected(false); }
+                always.setEnabled(true);
+            }
+        }.execute();
+    }
+    private void toggleAutostart() {
+        boolean wanted = always.isSelected();
+        always.setEnabled(false);
+        status.setText(wanted ? "Aktiviere den Start über Badlions eigene Verknüpfung …" : "Schalte den Start über Badlions eigene Verknüpfung aus …");
+        new SwingWorker<Boolean, Void>() {
+            protected Boolean doInBackground() throws Exception {
+                if (wanted) AutostartSetting.enable(root); else AutostartSetting.disable();
+                return AutostartSetting.enabled();
+            }
+            protected void done() {
+                try {
+                    boolean on = get(); always.setSelected(on);
+                    status.setText(on ? "Aktiviert. Badlion jetzt einmal vollständig beenden (auch das Symbol im Infobereich unten rechts) und danach ganz normal starten. Sobald Minecraft läuft, hier Inject klicken."
+                        : "Ausgeschaltet. Java-Programme starten wieder ohne StatsRader. Badlion mit StatsRader ab jetzt über „Badlion starten“ öffnen.");
+                } catch (Exception e) {
+                    always.setSelected(!wanted);
+                    status.setText("Einstellung konnte nicht geändert werden: " + (e.getCause() == null ? e.getMessage() : e.getCause().getMessage()));
+                }
+                always.setEnabled(true);
+            }
+        }.execute();
     }
     private void startBadlion(JButton button) {
         Path detected;
@@ -258,6 +345,7 @@ public final class Launcher {
     private void run(String action) {
         GameProcess game = (GameProcess) processes.getSelectedItem();
         if (game == null) { status.setText("Zuerst Badlion mit Minecraft 1.8.9 starten."); return; }
+        if (action.equals("attach") && link(game.pid) == GameLink.WITHOUT_STATSRADER) { status.setText(withoutStatsRaderHint()); return; }
         try { if (action.equals("attach")) save(); }
         catch (IOException e) { status.setText("Einstellungen konnten nicht gespeichert werden."); return; }
         inject.setEnabled(false); detach.setEnabled(false); status.setText("Verbinde mit Badlion, PID " + game.pid + " …");

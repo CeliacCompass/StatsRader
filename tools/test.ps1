@@ -44,5 +44,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Startup agent test failed' }
     & $java '-XX:+DisableAttachMechanism' '-Dbedwarstab.manualActivation=true' "-Dbedwarstab.dataDir=$(Join-Path $testRoot 'manual-state')" -cp "$(Join-Path $testRoot 'classes');$(Join-Path $testRoot 'dist\agent.jar')" ManualStartupTest $testRoot
     if ($LASTEXITCODE -ne 0) { throw 'Manual app startup test failed' }
+    # Same entry as the app's "always start Badlion with StatsRader" setting, in an ordinary Java program.
+    $env:JAVA_TOOL_OPTIONS = '"-Dbedwarstab.manualActivation=true" "-Dbedwarstab.autostart=true" "-javaagent:' + (Join-Path $testRoot 'dist\agent.jar') + '=' + $testRoot + '"'
+    & $java "-Dbedwarstab.dataDir=$(Join-Path $testRoot 'autostart-state')" -cp (Join-Path $testRoot 'classes') AutostartIgnoreTest
+    if ($LASTEXITCODE -ne 0) { throw 'Account-wide start option affected another Java program' }
 } finally { $env:JAVA_TOOL_OPTIONS = $previousOptions }
 Write-Output 'All tests passed. These tests do not inject into Badlion or use real API keys.'

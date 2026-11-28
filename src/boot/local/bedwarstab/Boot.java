@@ -17,6 +17,14 @@ public final class Boot {
     private static boolean active;
     /** Standard JVM startup agent: wait until Minecraft has created its game loader. */
     public static void premain(String options, Instrumentation instrumentation) {
+        // With the app's "always" setting, JAVA_TOOL_OPTIONS loads this agent into every Java program of the
+        // Windows account. Leave all of them untouched (no thread, no log) unless this is Minecraft 1.8.9.
+        String command = System.getProperty("sun.java.command", "");
+        if (Boolean.getBoolean("bedwarstab.autostart") && !isMinecraft189(command, System.getProperty("java.class.path", ""))) {
+            // Lunar is not supported yet; only observe it read-only to plan that support.
+            if (LunarProbe.isLunar189(command)) try { LunarProbe.start(instrumentation, DataPaths.directory()); } catch (Exception | LinkageError ignored) { }
+            return;
+        }
         try {
             Path root = Path.of(options).toRealPath();
             startupLog("Startup agent loaded; waiting for Minecraft 1.8.9 classes");
@@ -48,6 +56,11 @@ public final class Boot {
             }, "BedwarsTab-Startup");
             thread.setDaemon(true); startupThread = thread; thread.start();
         } catch (Exception | LinkageError e) { startupLog("Startup agent initialization failed: " + e.getClass().getSimpleName()); }
+    }
+    /** Badlion starts 1.8.9 as net.minecraft.client.main.Main with "--version 1.8.9" and BLClient.jar on the class path. */
+    static boolean isMinecraft189(String command, String classPath) {
+        return command.startsWith("net.minecraft.client.main.Main") &&
+            (command.contains("--version 1.8.9") || (classPath.contains("BLClient") && classPath.contains("1.8.9")));
     }
     private static void startupLog(String message) {
         try {
