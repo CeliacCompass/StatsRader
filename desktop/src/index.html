@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StatsRader</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="window">
+    <!-- Apple-style title bar: the empty area drags the window, double-click zooms. -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="lights">
+        <button class="light close" id="close" aria-label="Schließen" title="Schließen"></button>
+        <button class="light minimize" id="minimize" aria-label="Minimieren" title="Minimieren"></button>
+        <button class="light zoom" id="zoom" aria-label="Maximieren" title="Maximieren"></button>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="hero" data-tauri-drag-region>
+        <div>
+          <h1>StatsRader</h1>
+          <p class="muted">Deine Lobby. Deine Stats. Dein Überblick.</p>
+        </div>
+        <span class="pill">BADLION&nbsp;&nbsp;/&nbsp;&nbsp;1.8.9</span>
+      </section>
+
+      <div class="layout">
+        <aside class="glass sidebar">
+          <img class="logo" src="assets/logo.png" alt="StatsRader-Logo">
+          <p class="eyebrow">DEIN MATCH IM BLICK</p>
+          <h2 class="tagline">Mehr wissen. Besser spielen.</h2>
+          <ol class="steps">
+            <li><strong>01&nbsp;&nbsp;Keys hinterlegen</strong><span>Hypixel-Stats &amp; Urchin-Tags</span></li>
+            <li><strong>02&nbsp;&nbsp;Badlion vorbereiten</strong><span>Hier starten, dann Minecraft öffnen</span></li>
+            <li><strong>03&nbsp;&nbsp;Inject &amp; losspielen</strong><span>Tab öffnen und Stats sehen</span></li>
+          </ol>
+          <div class="ingame">
+            <p class="eyebrow muted-eyebrow">IM SPIEL</p>
+            <p class="command">/config</p>
+            <p class="small muted">Kategorien &amp; Transparenz einstellen</p>
+          </div>
+        </aside>
+
+        <div class="content">
+          <section class="glass card" aria-labelledby="connection-title">
+            <h3 id="connection-title">Verbindung zum Spiel</h3>
+            <p class="status-line" id="connection"><span class="dot"></span>Spiel wird gesucht …</p>
+            <div class="row">
+              <div class="select-wrap grow">
+                <select id="games" aria-label="Laufendes Spiel">
+                  <option>Minecraft noch nicht gestartet</option>
+                </select>
+              </div>
+              <button class="btn" id="refresh">Aktualisieren</button>
+            </div>
+            <div class="row">
+              <button class="btn" id="start-badlion">Badlion starten</button>
+              <button class="btn primary" id="inject">Inject</button>
+              <button class="btn" id="detach">Deaktivieren</button>
+            </div>
+            <label class="switch-row">
+              <input type="checkbox" id="always" role="switch">
+              <span class="switch" aria-hidden="true"></span>
+              <span class="switch-label">Badlion immer mit StatsRader starten</span>
+            </label>
+            <p class="small muted">Auch beim Start über Badlions eigene Verknüpfung. Gilt für alle Java-Programme deines Windows-Kontos;
+              vor dem Löschen von StatsRader hier ausschalten, sonst starten Java-Programme nicht mehr.</p>
+          </section>
+
+          <section class="glass card" aria-labelledby="settings-title">
+            <h3 id="settings-title">Keys &amp; Einstellungen</h3>
+            <div class="grid">
+              <label class="field">Hypixel API-Key<input type="password" id="hypixel" autocomplete="off"></label>
+              <label class="field">Urchin API-Key<input type="password" id="urchin" autocomplete="off"></label>
+              <label class="field">Bedwars-Modus
+                <span class="select-wrap"><select id="mode">
+                  <option value="overall">Gesamt</option><option value="eight_one">Solo</option><option value="eight_two">Doubles</option>
+                  <option value="four_three">3v3v3v3</option><option value="four_four">4v4v4v4</option><option value="two_four">4v4</option>
+                </select></span>
+              </label>
+              <label class="field">Proxy-Adresse · optional<input type="text" id="aliases" placeholder="z.B. free.stopthelag.lol" title="Zusätzliche Hypixel-Adressen, durch Komma getrennt"></label>
+            </div>
+            <div class="row between">
+              <p class="small muted">Nur auf deinem PC gespeichert<br>Key-Wechsel auch im laufenden Spiel</p>
+              <button class="btn" id="save">Keys speichern</button>
+            </div>
+          </section>
+
+          <section class="glass card status" aria-live="polite">
+            <p class="eyebrow">STATUS</p>
+            <p id="status" class="muted">Bereit für deine nächste Runde. Speichere deine Keys, starte Badlion über diese App und klicke im laufenden Spiel auf Inject.</p>
+          </section>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span>HYPIXEL STATS&nbsp;&nbsp;+&nbsp;&nbsp;URCHIN TAGS</span>
+        <span>StatsRader&nbsp;&nbsp;/&nbsp;&nbsp;0.4 Beta</span>
+      </footer>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

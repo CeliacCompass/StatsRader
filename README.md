@@ -8,11 +8,11 @@
 ## Download
 
 Die portable **StatsRader-Portable.exe** findest du unter [Releases](https://github.com/CeliacCompass/StatsRader/releases).
-Nur eine Datei – Java ist enthalten. Windows 10/11 mit 64 Bit, Badlion und Minecraft **1.8.9** werden benötigt.
+Nur eine Datei mit rund 6 MB, ohne Installation. Ab Version 0.4 ist die App in Rust (Tauri) geschrieben und startet in unter einer Sekunde; Java wird nicht mehr mitgeliefert, weil Minecraft seine eigene Java-Version mitbringt. Benötigt werden Windows 10/11 mit 64 Bit (WebView2 ist dort bereits enthalten), Badlion und Minecraft **1.8.9**.
 
-Zum Benutzen brauchst du nur die EXE aus Releases. Die Ordner hier enthalten Quellcode, Tests, Grafiken und Build-Werkzeuge für die Entwicklung. `Start-StatsRader.cmd` ist der lokale Starter nach einem eigenen Build.
+Zum Benutzen brauchst du nur die EXE aus Releases. Die Ordner hier enthalten Quellcode, Tests, Grafiken und Build-Werkzeuge für die Entwicklung.
 
-![StatsRader Desktop-App](previews/statsrader-1040.png)
+![StatsRader Desktop-App](previews/statsrader-app.png)
 
 ## Funktionen
 
@@ -34,7 +34,7 @@ Zum Benutzen brauchst du nur die EXE aus Releases. Die Ordner hier enthalten Que
 5. In StatsRader **Inject** anklicken und auf Hypixel die Spielerliste mit **Tab** öffnen.
 6. Mit **`/config`** die Anzeige anpassen.
 
-Starte Badlion auch bei späteren Sitzungen über StatsRader. Ein normal gestartetes Badlion kann Java-Attach sperren; in diesem Fall ist der vorbereitete Neustart erforderlich. StatsRader deaktiviert diese JVM-Sperre nicht. Neue App-Versionen benötigen ebenfalls einen vollständigen Spielneustart.
+Badlion sperrt das nachträgliche Verbinden mit einem laufenden Spiel; StatsRader umgeht diese Sperre nicht. Deshalb wird StatsRader beim Spielstart geladen: entweder über **Badlion starten** in der App, oder dauerhaft über den Schalter **Badlion immer mit StatsRader starten** – dann reicht Badlions eigene Verknüpfung, und Inject funktioniert, sobald Minecraft läuft. Der Schalter gilt für alle Java-Programme deines Windows-Kontos; vor dem Löschen von StatsRader bitte ausschalten. Neue App-Versionen benötigen einen Neustart von Minecraft.
 
 ## API-Keys und lokale Daten
 
@@ -53,6 +53,7 @@ Die EXE ist noch nicht digital signiert. Zu jedem Download gehört eine SHA-256-
 ## Entwicklung
 
 Build, Voraussetzungen und Tests: [docs/BUILD.md](docs/BUILD.md).
-Drittanbieter-Komponenten: [packaging/THIRD-PARTY.txt](packaging/THIRD-PARTY.txt).
+Die Desktop-App liegt in [`desktop/`](desktop) (Rust/Tauri, Oberfläche in HTML/CSS). `tools\desktop.ps1` baut und testet den Java-Teil fürs Spiel, führt die Rust-Tests aus und erzeugt `publish\StatsRader-Portable.exe`. Voraussetzungen: Rust (`winget install Rustlang.Rustup`), Visual Studio Build Tools mit C++ und Node.js.
+Drittanbieter-Komponenten: [desktop/THIRD-PARTY.txt](desktop/THIRD-PARTY.txt) (Desktop-App ab 0.4) und [packaging/THIRD-PARTY.txt](packaging/THIRD-PARTY.txt) (bisherige Java-App).
 
 Badlion-, Minecraft- und OptiFine-Clientdateien werden nicht mitgeliefert. StatsRader ist kein offizielles Produkt von Badlion, Hypixel, Mojang, Urchin oder Seraph.
