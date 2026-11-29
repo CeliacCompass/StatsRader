@@ -36,29 +36,29 @@ final class StatsRaderCommand extends CommandBase {
         try {
             if (action.equals("key") && args.length == 2) {
                 settings.setKey("hypixelKey", args[1].trim());
-                say(sender, "§aHypixel-Key gespeichert §7(nur lokal auf diesem PC)");
+                say(sender, "§aHypixel key saved §7(only on this PC)");
             } else if (action.equals("urchin") && args.length == 2) {
                 settings.setKey("urchinKey", args[1].trim());
-                say(sender, "§aUrchin-Key gespeichert §7(nur lokal auf diesem PC)");
+                say(sender, "§aUrchin key saved §7(only on this PC)");
             } else if (action.equals("mode") && args.length == 2 && MODES.containsKey(args[1].toLowerCase(Locale.ROOT))) {
                 settings.setMode(MODES.get(args[1].toLowerCase(Locale.ROOT)));
-                say(sender, "§aBedwars-Modus gespeichert: §f" + args[1]);
+                say(sender, "§aBed Wars mode saved: §f" + args[1]);
             } else if (action.equals("server") && args.length == 2) {
                 settings.addServer(args[1]);
-                say(sender, "§aZusätzliche Hypixel-Adresse gespeichert: §f" + args[1]);
+                say(sender, "§aExtra Hypixel address saved: §f" + args[1]);
             } else help(sender);
         } catch (IOException | IllegalArgumentException e) {
-            say(sender, "§cKonnte nicht gespeichert werden: " + e.getMessage());
+            say(sender, "§cCould not save: " + e.getMessage());
         }
     }
 
     private static void help(ICommandSender sender) {
         say(sender, "§a§lStatsRader");
-        say(sender, "§f/config §7– Einstellungen öffnen");
-        say(sender, "§f/statsrader key <Hypixel-Key> §7– API-Key speichern");
-        say(sender, "§f/statsrader urchin <Urchin-Key> §7– Urchin-Key speichern");
+        say(sender, "§f/config §7– open the settings");
+        say(sender, "§f/statsrader key <Hypixel key> §7– save your API key");
+        say(sender, "§f/statsrader urchin <Urchin key> §7– save your Urchin key");
         say(sender, "§f/statsrader mode <overall|solo|doubles|3s|4s|4v4>");
-        say(sender, "§f/statsrader server <Adresse> §7– Proxy wie free.stopthelag.lol erlauben");
+        say(sender, "§f/statsrader server <address> §7– allow a proxy such as free.stopthelag.lol");
     }
     private static void say(ICommandSender sender, String text) { sender.addChatMessage(new ChatComponentText(text)); }
 }

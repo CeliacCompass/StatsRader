@@ -19,7 +19,7 @@ public final class BedwarsTabConfigScreen extends axu {
         int sliderY = top + rows * 22 + 4;
         opacitySlider = new BedwarsTabOpacitySlider(left, sliderY, width); n.add(opacitySlider);
         footerY = sliderY + 32;
-        n.add(new avs(100, l / 2 - 80, sliderY + 46, 160, 20, "Fertig"));
+        n.add(new avs(100, l / 2 - 80, sliderY + 46, 160, 20, "Done"));
         footer = labels[labels.length - 1];
     }
     public void a(int mouseX, int mouseY, float partialTicks) {

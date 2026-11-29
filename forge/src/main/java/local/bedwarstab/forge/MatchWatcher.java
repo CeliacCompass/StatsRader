@@ -77,7 +77,7 @@ final class MatchWatcher {
             if (alert == null) {
                 if ("nick_or_unavailable".equals(stats.alertState(uuid))) {
                     evaluated.add(uuid);
-                    print("§e[" + name + "] §7ist genickt.");
+                    print("§e[" + name + "] §7is nicked.");
                 }
                 continue; // still loading or a temporary API error: checked again next time
             }

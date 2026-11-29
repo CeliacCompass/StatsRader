@@ -29,14 +29,14 @@ final class ConfigScreen extends GuiScreen {
         slider = new OpacitySlider(settings, left, sliderY, panel);
         buttonList.add(slider);
         footerY = sliderY + 32;
-        buttonList.add(new GuiButton(KEYS, width / 2 - 152, sliderY + 46, 150, 20, "API-Keys …"));
-        buttonList.add(new GuiButton(DONE, width / 2 + 2, sliderY + 46, 150, 20, "Fertig"));
+        buttonList.add(new GuiButton(KEYS, width / 2 - 152, sliderY + 46, 150, 20, "API keys …"));
+        buttonList.add(new GuiButton(DONE, width / 2 + 2, sliderY + 46, 150, 20, "Done"));
         footer = labels[labels.length - 1];
     }
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
-        drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– Einstellungen", width / 2, top - 20, 0xFFFFFF);
+        drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– Settings", width / 2, top - 20, 0xFFFFFF);
         drawCenteredString(fontRendererObj, footer, width / 2, footerY, 0xAAAAAA);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
@@ -70,7 +70,7 @@ final class ConfigScreen extends GuiScreen {
         }
         private void label() {
             int value = settings.background();
-            displayString = "Hintergrund: " + (value == 0 ? "Transparent" : value == 100 ? "Standard (100 %)" : value + " %");
+            displayString = "Background: " + (value == 0 ? "Transparent" : value == 100 ? "Default (100 %)" : value + " %");
         }
         private void update(int mouseX) {
             settings.previewBackground(Math.round((mouseX - xPosition - 5) * 100f / Math.max(1, width - 10)));

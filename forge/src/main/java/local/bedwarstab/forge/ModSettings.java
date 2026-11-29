@@ -18,7 +18,7 @@ final class ModSettings {
     private volatile boolean nametagStats;
     private volatile int background, savedBackground;
     private volatile ServerHosts hosts;
-    private String message = "§7Änderungen werden sofort übernommen und gespeichert";
+    private String message = "§7Changes are applied and saved immediately";
 
     ModSettings(Path root, ModStats stats) throws IOException {
         this.root = root; this.stats = stats;
@@ -37,17 +37,17 @@ final class ModSettings {
         Category[] categories = Category.values();
         if (id >= 0 && id < categories.length) {
             DisplaySettings next = stats.displaySettings().toggle(categories[id]);
-            try { next.save(root); stats.applyDisplaySettings(next); message = "§aGespeichert – Tab-Anzeige aktualisiert"; }
-            catch (IOException e) { message = "§cSpeichern fehlgeschlagen – Auswahl unverändert"; }
+            try { next.save(root); stats.applyDisplaySettings(next); message = "§aSaved – Tab display updated"; }
+            catch (IOException e) { message = "§cSaving failed – selection unchanged"; }
         } else if (id == categories.length) {
             boolean next = !nametagStats;
-            try { DisplaySettings.update(root, p -> p.setProperty("showNametagStats", Boolean.toString(next))); nametagStats = next; message = "§aNametag-Stats gespeichert"; }
-            catch (IOException e) { message = "§cSpeichern fehlgeschlagen – Nametag-Auswahl unverändert"; }
+            try { DisplaySettings.update(root, p -> p.setProperty("showNametagStats", Boolean.toString(next))); nametagStats = next; message = "§aNametag stats saved"; }
+            catch (IOException e) { message = "§cSaving failed – nametag setting unchanged"; }
         }
         String[] labels = new String[categories.length + 2];
         for (Category category : categories)
-            labels[category.ordinal()] = category.label + ": " + (stats.displaySettings().enabled(category) ? "§aAN" : "§cAUS");
-        labels[categories.length] = "Nametag-Stats: " + (nametagStats ? "§aAN" : "§cAUS");
+            labels[category.ordinal()] = category.label + ": " + (stats.displaySettings().enabled(category) ? "§aON" : "§cOFF");
+        labels[categories.length] = "Nametag stats: " + (nametagStats ? "§aON" : "§cOFF");
         labels[labels.length - 1] = message;
         return labels;
     }
@@ -57,8 +57,8 @@ final class ModSettings {
     synchronized void saveBackground() {
         int next = background;
         if (next == savedBackground) return;
-        try { DisplaySettings.update(root, p -> p.setProperty(DisplaySettings.BACKGROUND_OPACITY, Integer.toString(next))); savedBackground = next; message = "§aHintergrund gespeichert"; }
-        catch (IOException e) { background = savedBackground; message = "§cSpeichern fehlgeschlagen – Hintergrund zurückgesetzt"; }
+        try { DisplaySettings.update(root, p -> p.setProperty(DisplaySettings.BACKGROUND_OPACITY, Integer.toString(next))); savedBackground = next; message = "§aBackground saved"; }
+        catch (IOException e) { background = savedBackground; message = "§cSaving failed – background reset"; }
     }
 
     /** Whether a key is saved; the value itself is never returned to the UI. */

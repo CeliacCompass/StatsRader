@@ -30,8 +30,8 @@ final class KeysScreen extends GuiScreen {
         hypixel.setFocused(true);
         refreshState();
         buttonList.clear();
-        buttonList.add(new GuiButton(SAVE, width / 2 - 102, top + 120, 100, 20, "Speichern"));
-        buttonList.add(new GuiButton(BACK, width / 2 + 2, top + 120, 100, 20, "Zurück"));
+        buttonList.add(new GuiButton(SAVE, width / 2 - 102, top + 120, 100, 20, "Save"));
+        buttonList.add(new GuiButton(BACK, width / 2 + 2, top + 120, 100, 20, "Back"));
     }
     private GuiTextField field(int x, int y, int fieldWidth) {
         GuiTextField field = new GuiTextField(0, fontRendererObj, x, y, fieldWidth, 20);
@@ -41,17 +41,17 @@ final class KeysScreen extends GuiScreen {
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
-        drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– API-Keys", width / 2, top, 0xFFFFFF);
-        drawString(fontRendererObj, "Hypixel API-Key " + state(hasHypixel), hypixel.xPosition, hypixel.yPosition - 11, 0xE6F4EF);
-        drawString(fontRendererObj, "Urchin API-Key §7(optional) " + state(hasUrchin), urchin.xPosition, urchin.yPosition - 11, 0xE6F4EF);
+        drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– API keys", width / 2, top, 0xFFFFFF);
+        drawString(fontRendererObj, "Hypixel API key " + state(hasHypixel), hypixel.xPosition, hypixel.yPosition - 11, 0xE6F4EF);
+        drawString(fontRendererObj, "Urchin API key §7(optional) " + state(hasUrchin), urchin.xPosition, urchin.yPosition - 11, 0xE6F4EF);
         hypixel.drawTextBox();
         urchin.drawTextBox();
-        drawCenteredString(fontRendererObj, status.isEmpty() ? "§7Key einfügen (Strg+V). Leeres Feld = gespeicherten Key behalten." : status,
+        drawCenteredString(fontRendererObj, status.isEmpty() ? "§7Paste a key (Ctrl+V). Empty field = keep the saved key." : status,
             width / 2, top + 148, 0xAAAAAA);
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
     private void refreshState() { hasHypixel = settings.hasKey("hypixelKey"); hasUrchin = settings.hasKey("urchinKey"); }
-    private static String state(boolean saved) { return saved ? "§a✓ gespeichert" : "§cfehlt"; }
+    private static String state(boolean saved) { return saved ? "§a✓ saved" : "§cmissing"; }
 
     @Override protected void actionPerformed(GuiButton button) {
         if (button.id == BACK) { mc.displayGuiScreen(parent); return; }
@@ -60,16 +60,16 @@ final class KeysScreen extends GuiScreen {
 
     private void save() {
         String hypixelKey = hypixel.getText().trim(), urchinKey = urchin.getText().trim();
-        if (hypixelKey.isEmpty() && urchinKey.isEmpty()) { status = "§eNichts eingegeben – gespeicherte Keys bleiben unverändert"; return; }
-        if (hypixelKey.contains(" ") || urchinKey.contains(" ")) { status = "§cEin Key darf keine Leerzeichen enthalten"; return; }
+        if (hypixelKey.isEmpty() && urchinKey.isEmpty()) { status = "§eNothing entered – saved keys are unchanged"; return; }
+        if (hypixelKey.contains(" ") || urchinKey.contains(" ")) { status = "§cA key must not contain spaces"; return; }
         try {
             if (!hypixelKey.isEmpty()) settings.setKey("hypixelKey", hypixelKey);
             if (!urchinKey.isEmpty()) settings.setKey("urchinKey", urchinKey);
             hypixel.setText(""); urchin.setText(""); // never keep a key visible after saving
             refreshState();
-            status = "§aGespeichert – Stats werden mit dem neuen Key geladen";
+            status = "§aSaved – stats now load with the new key";
         } catch (IOException e) {
-            status = "§cSpeichern fehlgeschlagen";
+            status = "§cSaving failed";
         }
     }
 

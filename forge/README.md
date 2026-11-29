@@ -1,60 +1,60 @@
-# StatsRader für Forge 1.8.9
+# StatsRader for Forge 1.8.9
 
-Der StatsRader als normaler Forge-Mod: Bedwars-Stats direkt in Minecraft, ohne Desktop-App und ohne Inject.
+StatsRader as a regular Forge mod: Bed Wars stats right inside Minecraft, without the desktop app and without inject.
 
-## Funktionen
+## Features
 
-- **Tab-Liste:** Stats-Tabelle mit Sternen in Hypixel-Prestige-Farben, FKDR, BBLR, WLR, Wins, Finals, Betten und Urchin-Tags
-- **Nametags:** Sterne und FKDR als zusätzliche Zeile unter dem Namen anderer Spieler, mit Minecrafts eigenen Sichtbarkeitsregeln (keine Zeile bei unsichtbaren Spielern oder versteckten Team-Namen)
-- **Auto-`/who`** beim Start einer Bedwars-Runde
-- **Chat-Hinweis** bei starken Gegnern (über 400 Sterne oder FKDR über 5) und bei genickten Spielern
-- **`/config`** für alle Anzeigen, den Hintergrund und die API-Keys
+- **Tab list:** stats table with stars in Hypixel prestige colours, FKDR, BBLR, WLR, wins, finals, beds and Urchin tags
+- **Nametags:** stars and FKDR as an extra line under other players' names. It follows Minecraft's own visibility rules, so there is no line for invisible players or hidden team names.
+- **Auto `/who`** when a Bed Wars round starts
+- **Chat notice** for strong opponents (over 400 stars or FKDR above 5) and for nicked players
+- **`/config`** for all display options, the background and your API keys
 
 ## Installation
 
-1. [Forge 1.8.9](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html) (Version `11.15.1.2318`) installieren, oder in einem Launcher wie der Modrinth App eine Forge-1.8.9-Instanz anlegen
-2. `StatsRader-Forge-<Version>.jar` aus den [Releases](https://github.com/CeliacCompass/StatsRader/releases) in den `mods`-Ordner legen
-3. Minecraft mit dem Forge-Profil starten (Java 8)
+1. Install [Forge 1.8.9](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html) (`11.15.1.2318`), or create a Forge 1.8.9 instance in a launcher such as the Modrinth App
+2. Put `StatsRader-Forge-<version>.jar` from the [releases](https://github.com/CeliacCompass/StatsRader/releases) into the `mods` folder
+3. Start Minecraft with the Forge profile (Java 8)
 
-## Einrichtung im Spiel
+## Setup in game
 
-- `/config` → **API-Keys …** → Hypixel-API-Key einfügen (Strg+V) → Speichern
-- Den Hypixel-Key gibt es im [Hypixel Developer Dashboard](https://developer.hypixel.net/). Der Urchin-Key ist optional.
+- `/config` → **API keys …** → paste your Hypixel API key (Ctrl+V) → Save
+- You get a Hypixel key from the [Hypixel Developer Dashboard](https://developer.hypixel.net/). The Urchin key is optional.
 
-Alternativ per Befehl:
+You can also use commands:
 
-| Befehl | Wirkung |
+| Command | What it does |
 |---|---|
-| `/config` | Einstellungen öffnen |
-| `/statsrader key <Key>` | Hypixel-API-Key speichern |
-| `/statsrader urchin <Key>` | Urchin-Key speichern |
-| `/statsrader mode <overall\|solo\|doubles\|3s\|4s\|4v4>` | Bedwars-Modus für die Stats |
-| `/statsrader server <Adresse>` | zusätzliche Hypixel-Adresse erlauben (z. B. einen Proxy) |
+| `/config` | open the settings |
+| `/statsrader key <key>` | save your Hypixel API key |
+| `/statsrader urchin <key>` | save your Urchin key |
+| `/statsrader mode <overall\|solo\|doubles\|3s\|4s\|4v4>` | Bed Wars mode used for the stats |
+| `/statsrader server <address>` | allow an extra Hypixel address (for example a proxy) |
 
-Wer die StatsRader-Desktop-App nutzt, muss nichts doppelt eintragen: Mod und App lesen dieselben Einstellungen (`%LOCALAPPDATA%\BedwarsTab\settings.properties`).
+If you also use the StatsRader desktop app, you don't have to enter anything twice: the mod and the app read the same settings (`%LOCALAPPDATA%\BedwarsTab\settings.properties`).
 
-## Datenschutz
+## Privacy
 
-- Keys werden nur lokal auf deinem PC gespeichert und im Spiel nie wieder angezeigt.
-- StatsRader-Befehle werden von Forge lokal verarbeitet und nie an den Server gesendet.
-- Der Mod fragt die Hypixel-API und – mit Urchin-Key – die Urchin-API nach den Stats der Spieler in deiner Runde ab. Sonst werden keine Daten verschickt.
-- Aktiv ist der Mod nur auf Hypixel und auf ausdrücklich erlaubten Adressen.
+- Keys are stored only on your PC and are never shown again in game.
+- StatsRader commands are handled locally by Forge and are never sent to the server.
+- The mod asks the Hypixel API and, with a key, the Urchin API for the stats of the players in your game. No other data is sent.
+- The mod is only active on Hypixel and on addresses you explicitly allow.
 
-## Hinweis zu Hypixel
+## Hypixel rules
 
-Stats-Overlays und automatisches `/who` gelten auf Hypixel als Mods auf eigenes Risiko („use at your own risk“). StatsRader zeigt nur öffentlich verfügbare Stats an und verändert weder das Gameplay noch die Netzwerkpakete.
+Hypixel treats stats overlays and automatic `/who` as "use at your own risk". StatsRader only shows publicly available stats and changes neither gameplay nor network packets.
 
-## Selbst bauen
+## Building
 
-Voraussetzung: JDK 17 (für Gradle). Das Java-8-JDK für den Mod lädt Gradle automatisch.
+Requirement: JDK 17 (for Gradle). Gradle downloads the Java 8 JDK for the mod by itself.
 
 ```bash
 cd forge
 gradlew build
 ```
 
-Die fertige Datei liegt danach unter `forge/build/libs/`. `gradlew runClient` startet Forge 1.8.9 zum Testen mit einem eigenen Datenordner (`forge/run/statsrader-data`), echte Einstellungen bleiben unberührt.
+The finished jar is in `forge/build/libs/`. `gradlew runClient` starts Forge 1.8.9 for testing with its own data folder (`forge/run/statsrader-data`), so your real settings stay untouched.
 
-## Aufbau
+## How it is built
 
-Die Stats-Logik (Hypixel-/Urchin-Abfragen, Prestige-Farben, Rundenerkennung, Einstellungen) teilt sich der Mod mit der Desktop-App: Gradle kompiliert sie direkt aus `../src`. Diese Dateien müssen deshalb Java-8-kompatibel bleiben. Im Mod-JAR liegen sie unter einem eigenen Paket (`local.bedwarstab.forge.shared`), damit sie nie mit anderen Programmen kollidieren. Gson ist ebenfalls eingebettet (Apache License 2.0, Lizenz unter `META-INF/licenses/gson`).
+The mod shares its stats logic with the desktop app (Hypixel and Urchin requests, prestige colours, round detection, settings): Gradle compiles it straight from `../src`, so those files must stay Java 8 compatible. Inside the mod jar they live in their own package (`local.bedwarstab.forge.shared`), so they can never clash with other programs. Gson is bundled as well (Apache License 2.0, licence in `META-INF/licenses/gson`).
