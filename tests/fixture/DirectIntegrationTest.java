@@ -50,9 +50,9 @@ public class DirectIntegrationTest {
         wrapped.submit("/config", 28);
         if (wrapped.forwarded != 0 || mc.m == null || !mc.m.getClass().getName().equals("BedwarsTabConfigScreen")) throw new AssertionError("local command failed without method patch");
         int nametagToggle = local.bedwarstab.config.DisplaySettings.Category.values().length;
-        if (!Bridge.config(-1)[nametagToggle].contains("Nametag-Stats: §aAN")) throw new AssertionError("nametag setting should default on");
+        if (!Bridge.config(-1)[nametagToggle].contains("Nametag stats: §aON")) throw new AssertionError("nametag setting should default on");
         Bridge.config(nametagToggle);
-        if (!Bridge.config(-1)[nametagToggle].contains("Nametag-Stats: §cAUS") ||
+        if (!Bridge.config(-1)[nametagToggle].contains("Nametag stats: §cOFF") ||
             !Files.readString(state.resolve("settings.properties")).contains("showNametagStats=false")) throw new AssertionError("nametag setting did not persist");
         Bridge.config(nametagToggle);
         mc.a(new awv("ordinary draft")); pump(mc, 200);

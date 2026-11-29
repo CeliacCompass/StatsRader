@@ -74,16 +74,16 @@ pub fn request(data: &Path, release: &Path, pid: u32, action: &str) -> Result<Op
 
 fn request_with(data: &Path, release: &Path, pid: u32, action: &str, timeout: Duration,
                 started: &dyn Fn() -> Option<i64>) -> Result<Option<String>, String> {
-    if action != "attach" && action != "detach" { return Err("Ungültige Aktion".into()); }
+    if action != "attach" && action != "detach" { return Err("Invalid action".into()); }
     let dir = data.join(format!("control-{pid}"));
     let Some(agent) = read(&dir.join("agent.properties")) else { return Ok(None) };
     let game_started = started();
     if !live(&agent, pid, game_started, now_millis()) { return Ok(None); }
     if !same_path(release, Path::new(agent.get_or("release", ""))) {
-        return Err("Andere Programmversion im Spiel geladen. Minecraft einmal neu starten, dann Inject.".into());
+        return Err("Another program version is loaded in the game. Restart Minecraft once, then click Inject.".into());
     }
     let lock_file = fs::OpenOptions::new().create(true).write(true).open(dir.join("request.lock")).map_err(|e| e.to_string())?;
-    let Some(_lock) = FileLock::try_lock(lock_file) else { return Err("Ein anderer App-Auftrag läuft bereits.".into()) };
+    let Some(_lock) = FileLock::try_lock(lock_file) else { return Err("Another app request is already running.".into()) };
 
     let id = uuid::Uuid::new_v4().to_string();
     let mut request = Properties::new();
@@ -96,14 +96,14 @@ fn request_with(data: &Path, release: &Path, pid: u32, action: &str, timeout: Du
 
     let deadline = Instant::now() + timeout;
     let result = loop {
-        if started() != game_started { break Err("Spiel wurde beendet.".to_string()); }
+        if started() != game_started { break Err("The game was closed.".to_string()); }
         if let Some(response) = read(&dir.join("response.properties")) {
             if response.get("id") == Some(id.as_str()) {
                 break if response.get("ok") == Some("true") { Ok(Some(response.get_or("message", "").to_string())) }
-                      else { Err(response.get_or("message", "Aktion fehlgeschlagen. Siehe agent.log.").to_string()) };
+                      else { Err(response.get_or("message", "Action failed. See agent.log.").to_string()) };
             }
         }
-        if Instant::now() >= deadline { break Err("Keine Bestätigung nach 20 Sekunden. Status unklar; Spiel und agent.log prüfen.".into()); }
+        if Instant::now() >= deadline { break Err("No confirmation after 20 seconds. Status unclear; check the game and agent.log.".into()); }
         std::thread::sleep(Duration::from_millis(100));
     };
     fs::remove_file(&request_path).ok();
@@ -158,9 +158,9 @@ mod tests {
         let (data, release) = (temp_dir("data"), temp_dir("release"));
         let started = 1_700_000_000_123;
         let dir = publish_agent(&data, 4242, started, &release);
-        let agent = answer(dir.clone(), true, "Erweiterung im laufenden Spiel aktiviert. Tab öffnen.");
+        let agent = answer(dir.clone(), true, "Activated in the running game. Open Tab.");
         let result = request_with(&data, &release, 4242, "attach", Duration::from_secs(5), &|| Some(started)).unwrap();
-        assert_eq!(result.as_deref(), Some("Erweiterung im laufenden Spiel aktiviert. Tab öffnen."));
+        assert_eq!(result.as_deref(), Some("Activated in the running game. Open Tab."));
         let sent = agent.join().unwrap();
         assert_eq!(sent.get("action"), Some("attach"));
         assert_eq!(sent.get("session"), Some("11111111-2222-3333-4444-555555555555"));
@@ -175,13 +175,13 @@ mod tests {
         let started = 1_700_000_000_999;
         assert_eq!(request_with(&data, &release, 7, "attach", Duration::from_secs(1), &|| Some(started)).unwrap(), None);
         let dir = publish_agent(&data, 7, started, &release);
-        let agent = answer(dir, false, "Aktion fehlgeschlagen: X. Siehe agent.log.");
+        let agent = answer(dir, false, "Action failed: X. See agent.log.");
         let error = request_with(&data, &release, 7, "detach", Duration::from_secs(5), &|| Some(started)).unwrap_err();
-        assert!(error.contains("Aktion fehlgeschlagen"));
+        assert!(error.contains("Action failed"));
         agent.join().unwrap();
         // A game started with another StatsRader version is reported, not silently mixed.
         let mismatch = request_with(&data, &other, 7, "attach", Duration::from_secs(1), &|| Some(started)).unwrap_err();
-        assert!(mismatch.contains("Andere Programmversion"));
+        assert!(mismatch.contains("Another program version"));
         // A restarted game (different start time) has no live agent.
         assert_eq!(request_with(&data, &release, 7, "attach", Duration::from_secs(1), &|| Some(started + 1)).unwrap(), None);
         assert!(request_with(&data, &release, 7, "delete", Duration::from_secs(1), &|| Some(started)).is_err());

@@ -9,7 +9,7 @@ pub fn normalize(value: &str) -> Result<String, String> {
         let port = &host[colon + 1..];
         let valid = !port.is_empty() && port.len() <= 5 && port.bytes().all(|b| b.is_ascii_digit())
             && port.parse::<u32>().map(|p| (1..=65535).contains(&p)).unwrap_or(false);
-        if !valid { return Err("Ungültiger Serverport".into()); }
+        if !valid { return Err("Invalid server port".into()); }
         host.truncate(colon);
     }
     if host.ends_with('.') { host.pop(); }
@@ -18,10 +18,10 @@ pub fn normalize(value: &str) -> Result<String, String> {
         && bytes.iter().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'.' || *b == b'-')
         && bytes[0].is_ascii_alphanumeric()
         && bytes[bytes.len() - 1].is_ascii_alphanumeric();
-    if host.len() > 253 || !shape_ok { return Err("Nur Serveradressen ohne Protokoll, Pfad oder Platzhalter eintragen".into()); }
+    if host.len() > 253 || !shape_ok { return Err("Enter server addresses only, without protocol, path or wildcard".into()); }
     for label in host.split('.') {
         if label.is_empty() || label.len() > 63 || label.starts_with('-') || label.ends_with('-') {
-            return Err("Ungültiger Servername".into());
+            return Err("Invalid server name".into());
         }
     }
     Ok(host)

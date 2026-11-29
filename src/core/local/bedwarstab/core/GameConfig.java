@@ -16,7 +16,7 @@ final class GameConfig {
     private final Constructor<?> screen;
     private int backgroundOpacity, savedOpacity;
     private volatile boolean showNametagStats;
-    private String message = "§7Änderungen werden sofort übernommen und gespeichert";
+    private String message = "§7Changes are applied and saved immediately";
     GameConfig(ClassLoader game, Path projectRoot, Path dataRoot, StatsService service) throws Exception {
         this.service = service; this.dataRoot = dataRoot;
         backgroundOpacity = savedOpacity = DisplaySettings.backgroundOpacity(DisplaySettings.read(dataRoot));
@@ -53,9 +53,9 @@ final class GameConfig {
             DisplaySettings next = service.displaySettings().toggle(Category.values()[id]);
             try {
                 next.save(dataRoot); service.applyDisplaySettings(next);
-                message = "§aGespeichert – Tab-Anzeige aktualisiert";
+                message = "§aSaved – Tab display updated";
             } catch (java.io.IOException e) {
-                message = "§cSpeichern fehlgeschlagen – Auswahl unverändert";
+                message = "§cSaving failed – selection unchanged";
                 Agent.log("Config save failed: " + e.getClass().getSimpleName());
             }
         } else if (id == Category.values().length) {
@@ -63,16 +63,16 @@ final class GameConfig {
             try {
                 DisplaySettings.update(dataRoot, p -> p.setProperty("showNametagStats", Boolean.toString(next)));
                 showNametagStats = next;
-                message = "§aNametag-Stats gespeichert";
+                message = "§aNametag stats saved";
             } catch (java.io.IOException e) {
-                message = "§cSpeichern fehlgeschlagen – Nametag-Auswahl unverändert";
+                message = "§cSaving failed – nametag setting unchanged";
                 Agent.log("Nametag setting save failed: " + e.getClass().getSimpleName());
             }
         }
         String[] labels = new String[Category.values().length + 2];
         for (Category category : Category.values()) labels[category.ordinal()] = category.label + ": " +
-            (service.displaySettings().enabled(category) ? "§aAN" : "§cAUS");
-        labels[Category.values().length] = "Nametag-Stats: " + (showNametagStats ? "§aAN" : "§cAUS");
+            (service.displaySettings().enabled(category) ? "§aON" : "§cOFF");
+        labels[Category.values().length] = "Nametag stats: " + (showNametagStats ? "§aON" : "§cOFF");
         labels[labels.length - 1] = message; return labels;
     }
     boolean nametagEnabled() { return showNametagStats; }
@@ -83,10 +83,10 @@ final class GameConfig {
             try {
                 DisplaySettings.update(dataRoot, p -> p.setProperty(DisplaySettings.BACKGROUND_OPACITY, Integer.toString(next)));
                 backgroundOpacity = savedOpacity = next;
-                message = "§aHintergrund gespeichert";
+                message = "§aBackground saved";
             } catch (java.io.IOException e) {
                 backgroundOpacity = savedOpacity;
-                message = "§cSpeichern fehlgeschlagen – Hintergrund zurückgesetzt";
+                message = "§cSaving failed – background reset";
                 Agent.log("Background save failed: " + e.getClass().getSimpleName());
             }
         }

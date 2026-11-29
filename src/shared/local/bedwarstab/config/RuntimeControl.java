@@ -56,7 +56,7 @@ public final class RuntimeControl implements AutoCloseable {
             try { result.setProperty("message", handler.execute(action)); result.setProperty("ok", "true"); }
             catch (Exception | LinkageError e) {
                 result.setProperty("ok", "false");
-                result.setProperty("message", "Aktion fehlgeschlagen: " + e.getClass().getSimpleName() + ". Siehe agent.log.");
+                result.setProperty("message", "Action failed: " + e.getClass().getSimpleName() + ". See agent.log.");
             }
             write(directory.resolve("response.properties"), result);
             publish();
@@ -77,18 +77,18 @@ public final class RuntimeControl implements AutoCloseable {
     }
     /** Returns null only if no live resident agent is available; caller may then try Java Attach. */
     public static String request(Path data, Path release, long pid, String action) throws Exception {
-        if (!Set.of("attach", "detach").contains(action)) throw new IllegalArgumentException("Ungültige Aktion");
+        if (!Set.of("attach", "detach").contains(action)) throw new IllegalArgumentException("Invalid action");
         Path directory = data.resolve("control-" + pid);
         Properties agent;
         try { agent = read(directory.resolve("agent.properties")); }
         catch (NoSuchFileException e) { return null; }
         if (!live(agent, pid)) return null;
         if (!release.toRealPath().equals(Path.of(agent.getProperty("release")).toRealPath()))
-            throw new IOException("Andere Programmversion im Spiel geladen. Einmal über den zur App gehörenden Starter neu starten.");
+            throw new IOException("Another program version is loaded in the game. Restart Minecraft once.");
         try (FileChannel channel = FileChannel.open(directory.resolve("request.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
             FileLock lock;
             try { lock = channel.tryLock(); } catch (OverlappingFileLockException e) { lock = null; }
-            if (lock == null) throw new IOException("Ein anderer App-Auftrag läuft bereits.");
+            if (lock == null) throw new IOException("Another app request is already running.");
             try {
                 String id = UUID.randomUUID().toString();
                 Properties request = new Properties();
@@ -98,7 +98,7 @@ public final class RuntimeControl implements AutoCloseable {
                 write(directory.resolve("request.properties"), request);
                 long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
                 while (System.nanoTime() < deadline) {
-                    if (!start(pid).equals(agent.getProperty("started"))) throw new IOException("Spiel wurde beendet.");
+                    if (!start(pid).equals(agent.getProperty("started"))) throw new IOException("The game was closed.");
                     try {
                         Properties response = read(directory.resolve("response.properties"));
                         if (id.equals(response.getProperty("id"))) {
@@ -108,12 +108,12 @@ public final class RuntimeControl implements AutoCloseable {
                     } catch (NoSuchFileException ignored) { }
                     Thread.sleep(100);
                 }
-                throw new IOException("Keine Bestätigung nach 20 Sekunden. Status unklar; Spiel und agent.log prüfen.");
+                throw new IOException("No confirmation after 20 seconds. Status unclear; check the game and agent.log.");
             } finally { Files.deleteIfExists(directory.resolve("request.properties")); lock.release(); }
         }
     }
     private static Properties read(Path path) throws IOException {
-        if (Files.size(path) > 8192) throw new IOException("Ungültige Steuerdatei");
+        if (Files.size(path) > 8192) throw new IOException("Invalid control file");
         Properties p = new Properties();
         try (Reader reader = Files.newBufferedReader(path)) { p.load(reader); }
         return p;

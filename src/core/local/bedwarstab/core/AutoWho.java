@@ -127,7 +127,7 @@ final class AutoWho implements AutoCloseable {
                     nickedPlayers++;
                     String name = String.valueOf(profileName.invoke(gameProfile));
                     Object gui = localChat.invoke(playerHud(minecraft));
-                    printChat.invoke(gui, "§e[" + name + "] §7ist genickt.");
+                    printChat.invoke(gui, "§e[" + name + "] §7is nicked.");
                     messagesSent++;
                     roundMessageSent = true;
                     Agent.log("Lobby nick alert message displayed (player details omitted)");

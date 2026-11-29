@@ -128,7 +128,7 @@ public final class Bridge {
             IntFunction<String[]> fn = configHandler;
             if (fn != null) return fn.apply(action);
         } catch (Throwable ignored) { }
-        return new String[]{"§cErweiterung nicht aktiv"};
+        return new String[]{"§cExtension not active"};
     }
     public static String decorate(String original, Object playerInfo) {
         if (originalTabNameDepth.get() > 0) return original;

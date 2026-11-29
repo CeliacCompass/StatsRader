@@ -10,7 +10,7 @@ public class IntegrationTest {
         if (!tab.a(player).contains("BW:")) throw new AssertionError("callback not reached");
         Path otherRelease = Files.createDirectory(Path.of(args[0], "other-release"));
         try { Boot.agentmain("attach|" + otherRelease, TestAgent.instrumentation); throw new AssertionError("mixed release accepted"); }
-        catch (IllegalStateException expected) { if (!expected.getMessage().contains("neu starten")) throw expected; }
+        catch (IllegalStateException expected) { if (!expected.getMessage().contains("Restart Minecraft")) throw expected; }
         if (!tab.a(player).contains("BW:")) throw new AssertionError("failed version switch disrupted active hook");
         Thread.sleep(1400);
         String result = tab.a(player);

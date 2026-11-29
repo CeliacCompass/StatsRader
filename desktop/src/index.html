@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,9 +11,9 @@
     <!-- Apple-style title bar: the empty area drags the window, double-click zooms. -->
     <header class="titlebar" data-tauri-drag-region>
       <div class="lights">
-        <button class="light close" id="close" aria-label="Schließen" title="Schließen"></button>
-        <button class="light minimize" id="minimize" aria-label="Minimieren" title="Minimieren"></button>
-        <button class="light zoom" id="zoom" aria-label="Maximieren" title="Maximieren"></button>
+        <button class="light close" id="close" aria-label="Close" title="Close"></button>
+        <button class="light minimize" id="minimize" aria-label="Minimize" title="Minimize"></button>
+        <button class="light zoom" id="zoom" aria-label="Zoom" title="Zoom"></button>
       </div>
     </header>
 
@@ -21,7 +21,7 @@
       <section class="hero" data-tauri-drag-region>
         <div>
           <h1>StatsRader</h1>
-          <p class="muted">Deine Lobby. Deine Stats. Dein Überblick.</p>
+          <p class="muted">Your lobby. Your stats. At a glance.</p>
         </div>
         <span class="pill">BADLION&nbsp;&nbsp;/&nbsp;&nbsp;1.8.9</span>
       </section>
@@ -29,76 +29,76 @@
       <!-- Shown only when a signed update is available. -->
       <section class="glass update" id="update" role="status" hidden>
         <span class="update-dot" aria-hidden="true"></span>
-        <p id="update-text">Update verfügbar</p>
-        <button class="btn primary" id="update-install">Jetzt installieren</button>
-        <button class="btn" id="update-later">Später</button>
+        <p id="update-text">Update available</p>
+        <button class="btn primary" id="update-install">Install now</button>
+        <button class="btn" id="update-later">Later</button>
       </section>
 
       <div class="layout">
         <aside class="glass sidebar">
-          <img class="logo" src="assets/logo.png" alt="StatsRader-Logo">
-          <p class="eyebrow">DEIN MATCH IM BLICK</p>
-          <h2 class="tagline">Mehr wissen. Besser spielen.</h2>
+          <img class="logo" src="assets/logo.png" alt="StatsRader logo">
+          <p class="eyebrow">YOUR MATCH AT A GLANCE</p>
+          <h2 class="tagline">Know more. Play better.</h2>
           <ol class="steps">
-            <li><strong>01&nbsp;&nbsp;Keys hinterlegen</strong><span>Hypixel-Stats &amp; Urchin-Tags</span></li>
-            <li><strong>02&nbsp;&nbsp;Badlion vorbereiten</strong><span>Hier starten, dann Minecraft öffnen</span></li>
-            <li><strong>03&nbsp;&nbsp;Inject &amp; losspielen</strong><span>Tab öffnen und Stats sehen</span></li>
+            <li><strong>01&nbsp;&nbsp;Add your keys</strong><span>Hypixel stats &amp; Urchin tags</span></li>
+            <li><strong>02&nbsp;&nbsp;Prepare Badlion</strong><span>Start it here, then open Minecraft</span></li>
+            <li><strong>03&nbsp;&nbsp;Inject &amp; play</strong><span>Press Tab to see the stats</span></li>
           </ol>
           <div class="ingame">
-            <p class="eyebrow muted-eyebrow">IM SPIEL</p>
+            <p class="eyebrow muted-eyebrow">IN GAME</p>
             <p class="command">/config</p>
-            <p class="small muted">Kategorien &amp; Transparenz einstellen</p>
+            <p class="small muted">Choose categories &amp; transparency</p>
           </div>
         </aside>
 
         <div class="content">
           <section class="glass card" aria-labelledby="connection-title">
-            <h3 id="connection-title">Verbindung zum Spiel</h3>
-            <p class="status-line" id="connection"><span class="dot"></span>Spiel wird gesucht …</p>
+            <h3 id="connection-title">Game connection</h3>
+            <p class="status-line" id="connection"><span class="dot"></span>Looking for a game …</p>
             <div class="row">
               <div class="select-wrap grow">
-                <select id="games" aria-label="Laufendes Spiel">
-                  <option>Minecraft noch nicht gestartet</option>
+                <select id="games" aria-label="Running game">
+                  <option>Minecraft is not running yet</option>
                 </select>
               </div>
-              <button class="btn" id="refresh">Aktualisieren</button>
+              <button class="btn" id="refresh">Refresh</button>
             </div>
             <div class="row">
-              <button class="btn" id="start-badlion">Badlion starten</button>
+              <button class="btn" id="start-badlion">Start Badlion</button>
               <button class="btn primary" id="inject">Inject</button>
-              <button class="btn" id="detach">Deaktivieren</button>
+              <button class="btn" id="detach">Deactivate</button>
             </div>
             <label class="switch-row">
               <input type="checkbox" id="always" role="switch">
               <span class="switch" aria-hidden="true"></span>
-              <span class="switch-label">Badlion immer mit StatsRader starten</span>
+              <span class="switch-label">Always start Badlion with StatsRader</span>
             </label>
-            <p class="small muted">Auch beim Start über Badlions eigene Verknüpfung. Gilt für alle Java-Programme deines Windows-Kontos;
-              vor dem Löschen von StatsRader hier ausschalten, sonst starten Java-Programme nicht mehr.</p>
+            <p class="small muted">Also works when you start Badlion from its own shortcut. Applies to all Java programs of your Windows account;
+              turn it off before removing StatsRader, otherwise Java programs will not start.</p>
           </section>
 
           <section class="glass card" aria-labelledby="settings-title">
-            <h3 id="settings-title">Keys &amp; Einstellungen</h3>
+            <h3 id="settings-title">Keys &amp; settings</h3>
             <div class="grid">
-              <label class="field">Hypixel API-Key<input type="password" id="hypixel" autocomplete="off"></label>
-              <label class="field">Urchin API-Key<input type="password" id="urchin" autocomplete="off"></label>
-              <label class="field">Bedwars-Modus
+              <label class="field">Hypixel API key<input type="password" id="hypixel" autocomplete="off"></label>
+              <label class="field">Urchin API key<input type="password" id="urchin" autocomplete="off"></label>
+              <label class="field">Bedwars mode
                 <span class="select-wrap"><select id="mode">
-                  <option value="overall">Gesamt</option><option value="eight_one">Solo</option><option value="eight_two">Doubles</option>
+                  <option value="overall">Overall</option><option value="eight_one">Solo</option><option value="eight_two">Doubles</option>
                   <option value="four_three">3v3v3v3</option><option value="four_four">4v4v4v4</option><option value="two_four">4v4</option>
                 </select></span>
               </label>
-              <label class="field">Proxy-Adresse · optional<input type="text" id="aliases" placeholder="z.B. free.stopthelag.lol" title="Zusätzliche Hypixel-Adressen, durch Komma getrennt"></label>
+              <label class="field">Proxy address · optional<input type="text" id="aliases" placeholder="e.g. free.stopthelag.lol" title="Additional Hypixel addresses, separated by commas"></label>
             </div>
             <div class="row between">
-              <p class="small muted">Nur auf deinem PC gespeichert<br>Key-Wechsel auch im laufenden Spiel</p>
-              <button class="btn" id="save">Keys speichern</button>
+              <p class="small muted">Stored only on your PC<br>Keys can be changed while you play</p>
+              <button class="btn" id="save">Save keys</button>
             </div>
           </section>
 
           <section class="glass card status" aria-live="polite">
             <p class="eyebrow">STATUS</p>
-            <p id="status" class="muted">Bereit für deine nächste Runde. Speichere deine Keys, starte Badlion über diese App und klicke im laufenden Spiel auf Inject.</p>
+            <p id="status" class="muted">Ready for your next round. Save your keys, start Badlion from this app and click Inject once the game is running.</p>
           </section>
         </div>
       </div>

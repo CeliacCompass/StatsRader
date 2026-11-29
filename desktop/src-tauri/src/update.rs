@@ -25,13 +25,13 @@ const ENDPOINT_OVERRIDE: &str = "STATSRADER_UPDATE_ENDPOINT";
 pub async fn check<R: Runtime>(app: &AppHandle<R>, pending: &State<'_, Pending>) -> Result<Option<Available>, String> {
     let mut builder = app.updater_builder();
     if let Ok(endpoint) = std::env::var(ENDPOINT_OVERRIDE) {
-        let url = endpoint.parse().map_err(|_| "Ungültige Update-Adresse".to_string())?;
+        let url = endpoint.parse().map_err(|_| "Invalid update address".to_string())?;
         builder = builder.endpoints(vec![url]).map_err(|e| e.to_string())?;
     }
     let updater = builder.build().map_err(|e| e.to_string())?;
-    let found = updater.check().await.map_err(|e| format!("Update-Prüfung nicht möglich: {e}"))?;
+    let found = updater.check().await.map_err(|e| format!("Update check not possible: {e}"))?;
     let available = found.as_ref().map(|u| Available { version: u.version.clone(), current: u.current_version.clone(), notes: u.body.clone() });
-    *pending.0.lock().map_err(|_| "Update-Status gesperrt")? = found;
+    *pending.0.lock().map_err(|_| "Update state locked")? = found;
     Ok(available)
 }
 
@@ -68,6 +68,6 @@ mod tests {
 /// Downloads, verifies the signature and starts the installer; on Windows the app then closes and the
 /// installer reopens it.
 pub async fn install(pending: &State<'_, Pending>) -> Result<(), String> {
-    let update = pending.0.lock().map_err(|_| "Update-Status gesperrt")?.take().ok_or("Kein Update gefunden. Bitte erneut prüfen.")?;
-    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| format!("Update fehlgeschlagen: {e}"))
+    let update = pending.0.lock().map_err(|_| "Update state locked")?.take().ok_or("No update found. Please check again.")?;
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| format!("Update failed: {e}"))
 }

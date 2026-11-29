@@ -9,7 +9,7 @@ public final class BedwarsTabOpacitySlider extends avs {
         value = Bridge.background(-1); label();
     }
     private void label() {
-        j = "Hintergrund: " + (value == 0 ? "Transparent" : value == 100 ? "Standard (100 %)" : value + " %");
+        j = "Background: " + (value == 0 ? "Transparent" : value == 100 ? "Default (100 %)" : value + " %");
     }
     private void update(int mouseX) {
         int next = Math.max(0, Math.min(100, Math.round((mouseX - h - 5) * 100f / Math.max(1, f - 10))));

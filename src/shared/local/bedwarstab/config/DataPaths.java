@@ -7,7 +7,7 @@ public final class DataPaths {
         String override = System.getProperty("bedwarstab.dataDir");
         if (override != null) return java.nio.file.Paths.get(override).toAbsolutePath();
         String local = System.getenv("LOCALAPPDATA");
-        if (local == null || local.trim().isEmpty()) throw new IllegalStateException("Windows LOCALAPPDATA fehlt");
+        if (local == null || local.trim().isEmpty()) throw new IllegalStateException("Windows LOCALAPPDATA is missing");
         return java.nio.file.Paths.get(local, "BedwarsTab");
     }
 }

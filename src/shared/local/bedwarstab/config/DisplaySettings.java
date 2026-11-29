@@ -14,12 +14,12 @@ public final class DisplaySettings {
         catch (NumberFormatException e) { return 100; }
     }
     public enum Category {
-        STARS("showStars", "Sterne", true), FKDR("showFkdr", "FKDR", true),
-        WINS("showWins", "Siege", true), WLR("showWlr", "WLR", false),
-        FINAL_KILLS("showFinalKills", "Finale Kills", false), FINAL_DEATHS("showFinalDeaths", "Finale Tode", false),
-        BEDS_BROKEN("showBedsBroken", "Betten zerstört", false), BEDS_LOST("showBedsLost", "Betten verloren", false),
-        KDR("showKdr", "KDR", false), BLACKLIST("showBlacklist", "Urchin-Tags", true),
-        BBLR("showBblr", "BBLR (Betten-Verhältnis)", true);
+        STARS("showStars", "Stars", true), FKDR("showFkdr", "FKDR", true),
+        WINS("showWins", "Wins", true), WLR("showWlr", "WLR", false),
+        FINAL_KILLS("showFinalKills", "Final kills", false), FINAL_DEATHS("showFinalDeaths", "Final deaths", false),
+        BEDS_BROKEN("showBedsBroken", "Beds broken", false), BEDS_LOST("showBedsLost", "Beds lost", false),
+        KDR("showKdr", "KDR", false), BLACKLIST("showBlacklist", "Urchin tags", true),
+        BBLR("showBblr", "BBLR (bed ratio)", true);
         public final String key, label;
         public final boolean defaultValue;
         Category(String key, String label, boolean defaultValue) { this.key = key; this.label = label; this.defaultValue = defaultValue; }
@@ -44,7 +44,7 @@ public final class DisplaySettings {
     public static Properties read(Path directory) throws IOException {
         Properties p = new Properties(); Path file = directory.resolve("settings.properties");
         if (Files.isRegularFile(file)) try (Reader reader = Files.newBufferedReader(file)) { p.load(reader); }
-        catch (IllegalArgumentException e) { throw new IOException("Ungültige Einstellungsdatei; Original wurde nicht verändert", e); }
+        catch (IllegalArgumentException e) { throw new IOException("Invalid settings file; the original was not changed", e); }
         return p;
     }
     public void save(Path directory) throws IOException {
@@ -61,9 +61,9 @@ public final class DisplaySettings {
             while (lock == null && System.nanoTime() < deadline) {
                 try { lock = channel.tryLock(); } catch (OverlappingFileLockException ignored) { }
                 if (lock == null) try { Thread.sleep(10); }
-                catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IOException("Speichern unterbrochen", e); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IOException("Saving interrupted", e); }
             }
-            if (lock == null) throw new IOException("Einstellungen werden gerade in einem anderen Fenster gespeichert");
+            if (lock == null) throw new IOException("Settings are being saved in another window right now");
             try {
                 Properties current = read(directory); change.accept(current); writeAtomic(directory, current);
             } finally { lock.release(); }

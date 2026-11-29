@@ -25,13 +25,13 @@ fn version_id() -> String {
 pub fn ensure(data: &Path) -> Result<PathBuf, String> {
     let root = data.join("app").join(format!("r-{}", version_id()));
     let dist = root.join("dist");
-    fs::create_dir_all(&dist).map_err(|e| format!("Programmordner nicht verfügbar: {e}"))?;
+    fs::create_dir_all(&dist).map_err(|e| format!("Program folder not available: {e}"))?;
     for (name, bytes) in JARS {
         let target = dist.join(name);
         if fs::metadata(&target).map(|m| m.len() == bytes.len() as u64).unwrap_or(false) { continue; }
         let temp = dist.join(format!("{name}.{}.tmp", uuid::Uuid::new_v4()));
         fs::write(&temp, bytes).and_then(|_| fs::rename(&temp, &target))
-            .map_err(|e| { fs::remove_file(&temp).ok(); format!("Spiel-Dateien konnten nicht bereitgestellt werden: {e}") })?;
+            .map_err(|e| { fs::remove_file(&temp).ok(); format!("Game files could not be prepared: {e}") })?;
     }
     fs::canonicalize(&root).map_err(|e| e.to_string()).map(strip_verbatim)
 }

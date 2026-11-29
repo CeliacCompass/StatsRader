@@ -1,61 +1,63 @@
 <div align="center">
   <img src="assets/statsrader-logo.png" alt="StatsRader" width="240">
   <h1>StatsRader</h1>
-  <p>Deine Lobby. Deine Stats. Dein Überblick.</p>
-  <p>Bedwars-Statistiken direkt in der Minecraft-Spielerliste.</p>
+  <p>Your lobby. Your stats. At a glance.</p>
+  <p>Bedwars statistics right in the Minecraft player list.</p>
 </div>
 
 ## Download
 
-Den Installer **StatsRader_…_x64-setup.exe** findest du unter [Releases](https://github.com/CeliacCompass/StatsRader/releases).
-Rund 3 MB, installiert nur für dein Windows-Konto (keine Admin-Rechte), mit Startmenü-Eintrag und Deinstallation über die Windows-Einstellungen. **Updates kommen automatisch:** Beim Start meldet die App eine neue Version, ein Klick installiert sie. Jedes Update ist digital signiert und wird vor der Installation geprüft.
+Get the installer **StatsRader_…_x64-setup.exe** from [Releases](https://github.com/CeliacCompass/StatsRader/releases).
+About 3 MB, installs for your Windows account only (no admin rights), with a Start menu entry and uninstall via Windows Settings. **Updates arrive automatically:** when a new version is out, the app tells you at start and installs it with one click. Every update is digitally signed and verified before it is installed.
 
-Ab Version 0.4 ist die App in Rust (Tauri) geschrieben und startet in unter einer Sekunde; Java wird nicht mehr mitgeliefert, weil Minecraft seine eigene Java-Version mitbringt. Benötigt werden Windows 10/11 mit 64 Bit (WebView2 ist dort bereits enthalten), Badlion und Minecraft **1.8.9**.
+Since version 0.4 the app is written in Rust (Tauri) and starts in well under a second. It no longer ships Java, because Minecraft brings its own. Requirements: Windows 10/11 (64-bit, WebView2 is already included), Badlion and Minecraft **1.8.9**.
 
-Zum Benutzen brauchst du nur die EXE aus Releases. Die Ordner hier enthalten Quellcode, Tests, Grafiken und Build-Werkzeuge für die Entwicklung.
+You only need the installer from Releases. The folders here contain source code, tests, artwork and build tools for development.
 
-![StatsRader Desktop-App](previews/statsrader-app.png)
+![StatsRader desktop app](previews/statsrader-app.png)
 
-## Funktionen
+## Features
 
-- Geordnete Tab-Tabelle mit Tag/Sternen, Name, FKDR, BBLR, WLR, Wins und weiteren auswählbaren Statistiken.
-- Zusätzliche Zeile mit Sternen und FKDR direkt unter jedem Spielernamensschild; der normale Name bleibt unverändert.
-- Individuelle Farbstufen für die Statistikwerte; Urchin-Tags und serverseitige HP/Score-Werte ganz rechts.
-- **`/config`** für Statistikspalten, Hintergrundtransparenz und den unabhängigen Schalter **Nametag-Stats**.
-- Automatisches **`/who`** beim erkannten Bedwars-Rundenstart.
-- Maskierte API-Key-Felder und Key-Wechsel während des Spiels.
-- **Inject** und **Deaktivieren** für eine vorbereitete Spielsitzung.
-- Optionale zusätzliche Hypixel-Serveradressen für verwendete Proxys.
+- Ordered Tab table with tag/stars, name, FKDR, BBLR, WLR, wins and more selectable stats.
+- Hypixel prestige colours for stars, from 0 to 10,000+.
+- An extra line with stars and FKDR below every player's nametag; the normal name stays unchanged.
+- Colour tiers for stat values; Urchin tags and server-side HP/score values on the far right.
+- **`/config`** in game for stat columns, background transparency and the separate **Nametag stats** switch.
+- Automatic **`/who`** when a Bedwars round starts, plus chat alerts for strong and nicked players.
+- Masked API key fields; keys can be changed while you play.
+- **Inject** and **Deactivate** for a prepared game session.
+- Optional additional Hypixel server addresses for proxies.
+- Liquid glass design with Apple-style window controls.
 
-## Schnellstart
+## Quick start
 
-1. EXE herunterladen und öffnen.
-2. Eigene Hypixel- und Urchin-API-Keys eintragen und **Keys speichern** anklicken. Ein alter Seraph-Key ist kein Urchin-Key und wird nicht übernommen.
-3. Minecraft und Badlion vollständig schließen, einschließlich des Symbols im Infobereich.
-4. In StatsRader **Badlion starten** anklicken, anschließend Minecraft **1.8.9** öffnen.
-5. In StatsRader **Inject** anklicken und auf Hypixel die Spielerliste mit **Tab** öffnen.
-6. Mit **`/config`** die Anzeige anpassen.
+1. Download and run the installer, then open StatsRader.
+2. Enter your own Hypixel and Urchin API keys and click **Save keys**.
+3. Either click **Start Badlion** in StatsRader, or turn on **Always start Badlion with StatsRader** and start Badlion as usual.
+4. Start Minecraft **1.8.9**, click **Inject** in StatsRader and press **Tab** on Hypixel.
+5. Adjust the display with **`/config`**.
 
-Badlion sperrt das nachträgliche Verbinden mit einem laufenden Spiel; StatsRader umgeht diese Sperre nicht. Deshalb wird StatsRader beim Spielstart geladen: entweder über **Badlion starten** in der App, oder dauerhaft über den Schalter **Badlion immer mit StatsRader starten** – dann reicht Badlions eigene Verknüpfung, und Inject funktioniert, sobald Minecraft läuft. Der Schalter gilt für alle Java-Programme deines Windows-Kontos; vor dem Löschen von StatsRader bitte ausschalten. Neue App-Versionen benötigen einen Neustart von Minecraft.
+Badlion blocks connecting to a game that is already running, and StatsRader does not bypass that block. That is why StatsRader is loaded when the game starts: either via **Start Badlion** in the app, or permanently via the **Always start Badlion with StatsRader** switch – then Badlion's own shortcut is enough and Inject works as soon as Minecraft is running. The switch applies to all Java programs of your Windows account; please turn it off before removing StatsRader. After an update, restart Minecraft once.
 
-## API-Keys und lokale Daten
+## API keys and local data
 
-**Im Download und im Quellcode sind keine persönlichen API-Keys enthalten.** Jeder verwendet eigene Zugänge. Abgelaufene Keys können in der App ersetzt werden.
+**The download and the source code contain no personal API keys.** Everyone uses their own. Expired keys can be replaced in the app.
 
-Einstellungen liegen unter `%LOCALAPPDATA%\BedwarsTab\settings.properties`, entpackte App-Versionen unter `%LOCALAPPDATA%\BedwarsTab\app`. Die Keys sind im Eingabefeld maskiert, in der lokalen Einstellungsdatei jedoch im Klartext gespeichert. Diese Datei und eigene Logs nicht hochladen oder weitergeben.
+Settings are stored in `%LOCALAPPDATA%\BedwarsTab\settings.properties`, the in-game part in `%LOCALAPPDATA%\BedwarsTab\app`. Keys are masked in the input fields but stored as plain text in the local settings file. Do not upload or share this file or your logs.
 
-Hypixel-Keys werden für Statistikabfragen an Hypixel verwendet. Urchin-Abfragen verwenden die dokumentierte Player-API mit `sources=GAME`; die API liefert Tags zum Spieler. Ein Tag ist eine Anbieter-Markierung und kein eigenständiger Beweis für Cheating. Die Urchin-Anbindung nutzt die [offizielle Urchin-API](https://docs.urchin.ws/).
+Hypixel keys are used for stats requests to Hypixel. Urchin requests use the documented player API with `sources=GAME`; the API returns tags for a player. A tag is a provider's marking and not proof of cheating on its own. The Urchin integration uses the [official Urchin API](https://docs.urchin.ws/).
 
 ## Status
 
-Experimentelle Beta für Badlion 1.8.9. Die automatisierten Funktions- und Pakettests sind bestanden; Client-Updates können die Integration verändern. Ein vollständiger Test der portablen Ausgabe auf einem zweiten Badlion-PC steht noch aus.
+Experimental beta for Badlion 1.8.9. The automated tests pass; client updates can change the integration.
 
-Die EXE ist noch nicht digital signiert. Zu jedem Download gehört eine SHA-256-Datei zum Prüfsummenvergleich.
+The installer is not code-signed yet, so Windows SmartScreen may ask once ("More info" → "Run anyway"). Every download comes with a SHA-256 file for comparison. Updates are additionally signed with the StatsRader update key.
 
-## Entwicklung
+## Development
 
-Build, Voraussetzungen und Tests: [docs/BUILD.md](docs/BUILD.md).
-Die Desktop-App liegt in [`desktop/`](desktop) (Rust/Tauri, Oberfläche in HTML/CSS). `tools\desktop.ps1` baut und testet den Java-Teil fürs Spiel, führt die Rust-Tests aus, erzeugt den signierten Installer und `latest.json` für die automatischen Updates und prüft die Signatur gegen den öffentlichen Schlüssel der App. Voraussetzungen: Rust (`winget install Rustlang.Rustup`), Visual Studio Build Tools mit C++, Node.js und der private Update-Schlüssel unter `%USERPROFILE%\.tauri\statsrader-updater.key` (nie ins Repository).
-Drittanbieter-Komponenten: [desktop/THIRD-PARTY.txt](desktop/THIRD-PARTY.txt) (Desktop-App ab 0.4) und [packaging/THIRD-PARTY.txt](packaging/THIRD-PARTY.txt) (bisherige Java-App).
+Build, requirements and tests: [docs/BUILD.md](docs/BUILD.md).
+The desktop app lives in [`desktop/`](desktop) (Rust/Tauri, UI in HTML/CSS). `tools\desktop.ps1` builds and tests the in-game Java part, runs the Rust tests, creates the signed installer and `latest.json` for automatic updates, and checks the signature against the app's public key. Requirements: Rust (`winget install Rustlang.Rustup`), Visual Studio Build Tools with C++, Node.js and the private update key in `%USERPROFILE%\.tauri\statsrader-updater.key` (never in the repository).
 
-Badlion-, Minecraft- und OptiFine-Clientdateien werden nicht mitgeliefert. StatsRader ist kein offizielles Produkt von Badlion, Hypixel, Mojang, Urchin oder Seraph.
+Third-party components: [desktop/THIRD-PARTY.txt](desktop/THIRD-PARTY.txt) (desktop app since 0.4) and [packaging/THIRD-PARTY.txt](packaging/THIRD-PARTY.txt) (former Java app).
+
+Badlion, Minecraft and OptiFine client files are not included. StatsRader is not an official product of Badlion, Hypixel, Mojang or Urchin.

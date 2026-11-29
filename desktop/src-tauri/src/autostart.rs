@@ -13,7 +13,7 @@ const VARIABLE: &str = "JAVA_TOOL_OPTIONS";
 
 fn environment() -> Result<RegKey, String> {
     RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags("Environment", KEY_READ | KEY_WRITE)
-        .map_err(|e| format!("Windows-Einstellung nicht erreichbar: {e}"))
+        .map_err(|e| format!("Windows setting not reachable: {e}"))
 }
 
 fn read() -> Result<Option<(String, winreg::enums::RegType)>, String> {
@@ -36,7 +36,7 @@ fn write(value: &str, vtype: winreg::enums::RegType) -> Result<(), String> {
     } else {
         let mut bytes: Vec<u8> = value.encode_utf16().chain(std::iter::once(0)).flat_map(|u| u.to_le_bytes()).collect();
         bytes.shrink_to_fit();
-        key.set_raw_value(VARIABLE, &RegValue { bytes, vtype }).map_err(|e| format!("Windows-Einstellung konnte nicht geändert werden: {e}"))?;
+        key.set_raw_value(VARIABLE, &RegValue { bytes, vtype }).map_err(|e| format!("The Windows setting could not be changed: {e}"))?;
     }
     win::broadcast_environment_change();
     Ok(())

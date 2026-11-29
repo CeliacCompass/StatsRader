@@ -27,10 +27,10 @@ fn join(previous: String, entry: String) -> String { if previous.is_empty() { en
 
 pub fn entry(root: &Path, autostart: bool) -> Result<String, String> {
     for jar in ["agent.jar", "bridge.jar", "core.jar", "screens.jar"] {
-        if !root.join("dist").join(jar).is_file() { return Err(format!("Unvollständiges Programmpaket: {jar}")); }
+        if !root.join("dist").join(jar).is_file() { return Err(format!("Incomplete program package: {jar}")); }
     }
     let path = root.to_string_lossy();
-    if path.contains(['"', '\n', '\r', '|']) { return Err("Nicht unterstützter Programmpfad".into()); }
+    if path.contains(['"', '\n', '\r', '|']) { return Err("Unsupported program path".into()); }
     let agent = root.join("dist").join("agent.jar");
     Ok(format!("\"-Dbedwarstab.manualActivation=true\"{} \"-javaagent:{}={}\"",
         if autostart { format!(" {AUTOSTART_FLAG}") } else { String::new() }, agent.display(), path))
@@ -71,9 +71,9 @@ pub fn is_client_process(path: &str) -> bool {
 }
 
 pub fn start(executable: &Path, root: &Path) -> Result<(), String> {
-    if !valid_executable(executable) { return Err("Bitte die Datei Badlion Client.exe auswählen.".into()); }
+    if !valid_executable(executable) { return Err("Please select the file Badlion Client.exe.".into()); }
     if win::processes().iter().any(|p| is_client_process(&p.path.to_string_lossy())) {
-        return Err("Minecraft und Badlion zuerst vollständig schließen, auch das Badlion-Symbol im Infobereich. Es wird kein laufendes Spiel geschlossen.".into());
+        return Err("Close Minecraft and Badlion completely first, including the Badlion icon in the notification area. No running game is closed.".into());
     }
     let options = startup_options(root, std::env::var("JAVA_TOOL_OPTIONS").ok().as_deref())?;
     // Badlion can log login data: its console output is never captured or stored.
@@ -83,7 +83,7 @@ pub fn start(executable: &Path, root: &Path) -> Result<(), String> {
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Badlion konnte nicht gestartet werden: {e}"))
+        .map_err(|e| format!("Badlion could not be started: {e}"))
 }
 
 #[cfg(test)]

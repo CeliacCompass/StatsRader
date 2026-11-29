@@ -16,27 +16,27 @@ pub const MODE_IDS: [&str; 6] = ["overall", "eight_one", "eight_two", "four_thre
 const COMMENT: &str = "Bedwars Tab - private settings";
 
 pub fn data_dir() -> Result<PathBuf, String> {
-    let local = std::env::var("LOCALAPPDATA").map_err(|_| "Windows LOCALAPPDATA fehlt".to_string())?;
-    if local.trim().is_empty() { return Err("Windows LOCALAPPDATA fehlt".into()); }
+    let local = std::env::var("LOCALAPPDATA").map_err(|_| "Windows LOCALAPPDATA is missing".to_string())?;
+    if local.trim().is_empty() { return Err("Windows LOCALAPPDATA is missing".into()); }
     Ok(Path::new(&local).join("BedwarsTab"))
 }
 
 pub fn read(dir: &Path) -> Result<Properties, String> {
     let file = dir.join("settings.properties");
     if !file.is_file() { return Ok(Properties::new()); }
-    let text = fs::read_to_string(&file).map_err(|_| "Lokale Einstellungen konnten nicht gelesen werden.".to_string())?;
-    Properties::parse(&text).map_err(|_| "Ungültige Einstellungsdatei; Original wurde nicht verändert".to_string())
+    let text = fs::read_to_string(&file).map_err(|_| "Local settings could not be read.".to_string())?;
+    Properties::parse(&text).map_err(|_| "Invalid settings file; the original was not changed".to_string())
 }
 
 /// Locked read–modify–write; waits up to 3 seconds for the game or another window to finish saving.
 pub fn update(dir: &Path, change: impl FnOnce(&mut Properties) -> Result<(), String>) -> Result<(), String> {
-    fs::create_dir_all(dir).map_err(|e| format!("Einstellungsordner nicht verfügbar: {e}"))?;
+    fs::create_dir_all(dir).map_err(|e| format!("Settings folder not available: {e}"))?;
     let deadline = Instant::now() + Duration::from_secs(3);
     let _lock = loop {
         let file = fs::OpenOptions::new().create(true).write(true).open(dir.join("settings.lock"))
-            .map_err(|e| format!("Einstellungen gesperrt: {e}"))?;
+            .map_err(|e| format!("Settings are locked: {e}"))?;
         if let Some(lock) = FileLock::try_lock(file) { break lock; }
-        if Instant::now() >= deadline { return Err("Einstellungen werden gerade in einem anderen Fenster gespeichert".into()); }
+        if Instant::now() >= deadline { return Err("Settings are being saved in another window right now".into()); }
         std::thread::sleep(Duration::from_millis(10));
     };
     let mut current = read(dir)?;
@@ -46,11 +46,11 @@ pub fn update(dir: &Path, change: impl FnOnce(&mut Properties) -> Result<(), Str
 
 /// Writes next to the target, then replaces it in one step, so readers never see half a file.
 pub fn write_atomic(target: &Path, text: &str) -> Result<(), String> {
-    let dir = target.parent().ok_or("Ungültiger Dateipfad")?;
+    let dir = target.parent().ok_or("Invalid file path")?;
     let temp = dir.join(format!("{}-{}.tmp", target.file_stem().and_then(|s| s.to_str()).unwrap_or("file"), uuid::Uuid::new_v4()));
     let result = fs::write(&temp, text.as_bytes()).and_then(|_| fs::rename(&temp, target));
     if result.is_err() { fs::remove_file(&temp).ok(); }
-    result.map_err(|e| format!("Datei konnte nicht gespeichert werden: {e}"))
+    result.map_err(|e| format!("The file could not be saved: {e}"))
 }
 
 pub fn timestamp() -> String {
@@ -80,7 +80,7 @@ pub fn load(dir: &Path) -> Result<AppSettings, String> {
 
 /// Same fields as the Java app's "Keys speichern"; also drops the retired `seraphKey`.
 pub fn save(dir: &Path, settings: &AppSettings) -> Result<(), String> {
-    if !MODE_IDS.contains(&settings.mode.as_str()) { return Err("Unbekannter Bedwars-Modus".into()); }
+    if !MODE_IDS.contains(&settings.mode.as_str()) { return Err("Unknown Bedwars mode".into()); }
     let aliases = hosts::setting(&settings.aliases)?;
     let (hypixel, urchin) = (settings.hypixel.trim().to_string(), settings.urchin.trim().to_string());
     update(dir, |p| {

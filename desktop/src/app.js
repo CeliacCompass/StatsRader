@@ -24,9 +24,9 @@ const values = () => ({ hypixel: $("hypixel").value, urchin: $("urchin").value, 
 let games = [];
 let explainedPid = null;
 const LINK_TEXT = {
-  ready: ["Verbunden · bereit für Inject", "ready"],
-  starting: ["Minecraft startet · StatsRader wird vorbereitet", ""],
-  without_stats_rader: ["Ohne StatsRader gestartet · Minecraft neu starten", "warn"],
+  ready: ["Connected · ready for Inject", "ready"],
+  starting: ["Minecraft is starting · preparing StatsRader", ""],
+  without_stats_rader: ["Started without StatsRader · restart Minecraft", "warn"],
 };
 
 function selectedGame() {
@@ -40,13 +40,13 @@ function renderGames() {
   const wanted = games.map((g) => String(g.pid)).join(",");
   if (select.dataset.pids !== wanted) {
     select.innerHTML = "";
-    if (games.length === 0) select.add(new Option("Minecraft noch nicht gestartet", ""));
+    if (games.length === 0) select.add(new Option("Minecraft is not running yet", ""));
     for (const g of games) select.add(new Option(`Badlion Minecraft · PID ${g.pid}`, String(g.pid), false, g.pid === previous));
     select.dataset.pids = wanted;
   }
   const game = selectedGame();
   const line = $("connection");
-  const [text, kind] = game ? LINK_TEXT[game.link] : ["Warte auf Minecraft 1.8.9", ""];
+  const [text, kind] = game ? LINK_TEXT[game.link] : ["Waiting for Minecraft 1.8.9", ""];
   line.className = "status-line " + kind;
   line.innerHTML = '<span class="dot"></span>';
   line.append(text);
@@ -71,9 +71,9 @@ async function busy(buttons, task) {
 
 async function gameAction(action) {
   const game = selectedGame();
-  if (!game) { setStatus("Zuerst Badlion mit Minecraft 1.8.9 starten."); return; }
+  if (!game) { setStatus("Start Badlion with Minecraft 1.8.9 first."); return; }
   await busy([$("inject"), $("detach")], async () => {
-    setStatus(`Verbinde mit Badlion, PID ${game.pid} …`);
+    setStatus(`Connecting to Badlion, PID ${game.pid} …`);
     try {
       setStatus(await invoke("game_action", { pid: game.pid, action, values: action === "attach" ? values() : null, always: $("always").checked }));
     } catch (e) { setStatus(message(e)); }
@@ -83,7 +83,7 @@ async function gameAction(action) {
 
 async function init() {
   if (!invoke) {
-    for (const id of ["refresh", "start-badlion", "inject", "detach", "save"]) $(id).addEventListener("click", () => setStatus("Vorschau ohne App: Funktionen nur in StatsRader.exe."));
+    for (const id of ["refresh", "start-badlion", "inject", "detach", "save"]) $(id).addEventListener("click", () => setStatus("Preview without the app: functions only work in StatsRader.exe."));
     return;
   }
   try {
@@ -99,26 +99,26 @@ async function init() {
   $("inject").addEventListener("click", () => gameAction("attach"));
   $("detach").addEventListener("click", () => gameAction("detach"));
   $("save").addEventListener("click", () => busy([$("save")], async () => {
-    try { setStatus(await invoke("save_settings", { values: values() })); } catch (e) { setStatus("Einstellungen konnten nicht gespeichert werden: " + message(e)); }
+    try { setStatus(await invoke("save_settings", { values: values() })); } catch (e) { setStatus("Settings could not be saved: " + message(e)); }
   }));
   $("start-badlion").addEventListener("click", () => busy([$("start-badlion")], async () => {
-    setStatus("Starte Badlion mit App-Verbindung. Ein laufendes Spiel wird nicht geschlossen.");
-    try { setStatus(await invoke("start_badlion")); } catch (e) { setStatus("Badlion-Start fehlgeschlagen: " + message(e)); }
+    setStatus("Starting Badlion with the app connection. A running game is not closed.");
+    try { setStatus(await invoke("start_badlion")); } catch (e) { setStatus("Starting Badlion failed: " + message(e)); }
     refreshGames();
   }));
   $("always").addEventListener("change", async () => {
     const wanted = $("always").checked;
     $("always").disabled = true;
-    setStatus(wanted ? "Aktiviere den Start über Badlions eigene Verknüpfung …" : "Schalte den Start über Badlions eigene Verknüpfung aus …");
+    setStatus(wanted ? "Turning on start from Badlion's own shortcut …" : "Turning off start from Badlion's own shortcut …");
     try {
       const on = await invoke("set_autostart", { enabled: wanted });
       $("always").checked = on;
       setStatus(on
-        ? "Aktiviert. Badlion jetzt einmal vollständig beenden (auch das Symbol im Infobereich unten rechts) und danach ganz normal starten. Sobald Minecraft läuft, hier Inject klicken."
-        : "Ausgeschaltet. Java-Programme starten wieder ohne StatsRader. Badlion mit StatsRader ab jetzt über „Badlion starten“ öffnen.");
+        ? "Turned on. Quit Badlion completely once (including its icon in the notification area at the bottom right), then start it as usual. As soon as Minecraft is running, click Inject here."
+        : "Turned off. Java programs start without StatsRader again. From now on, open Badlion with StatsRader via “Start Badlion”.");
     } catch (e) {
       $("always").checked = !wanted;
-      setStatus("Einstellung konnte nicht geändert werden: " + message(e));
+      setStatus("The setting could not be changed: " + message(e));
     } finally { $("always").disabled = false; }
   });
 
@@ -133,13 +133,13 @@ async function checkUpdate() {
   let available;
   try { available = await invoke("check_update"); } catch { return; }
   if (!available) return;
-  $("update-text").textContent = `Update ${available.version} verfügbar (du hast ${available.current})`;
+  $("update-text").textContent = `Update ${available.version} available (you have ${available.current})`;
   $("update").hidden = false;
 }
 if (invoke) {
   $("update-later").addEventListener("click", () => { $("update").hidden = true; });
   $("update-install").addEventListener("click", () => busy([$("update-install"), $("update-later")], async () => {
-    $("update-text").textContent = "Update wird geladen und geprüft … StatsRader startet danach neu.";
+    $("update-text").textContent = "Downloading and verifying the update … StatsRader will restart.";
     try { await invoke("install_update"); }
     catch (e) { $("update-text").textContent = message(e); }
   }));

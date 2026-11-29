@@ -48,11 +48,11 @@ public final class Agent {
         root = DataPaths.directory(); inst = instrumentation;
         Path release = Path.of(directory).getFileName();
         buildId = release == null ? "unknown" : release.toString();
-        if (command.equals("detach")) { stop(); status("inactive", "Erweiterung deaktiviert"); return; }
+        if (command.equals("detach")) { stop(); status("inactive", "Extension deactivated"); return; }
         if (transformer != null || chatTransformer != null || tickTransformer != null || nameTagTransformer != null || service != null || !patched.isEmpty()) stop();
         tabOutcome = "not_requested";
         try {
-            if (!inst.isRetransformClassesSupported()) throw new IllegalStateException("JVM erlaubt keine Klassen-Neutransformation");
+            if (!inst.isRetransformClassesSupported()) throw new IllegalStateException("This JVM does not allow class retransformation");
             StatsService.logger = Agent::log;
             service = new StatsService(root);
             ServerHosts hosts = ServerHosts.from(DisplaySettings.read(root));
@@ -60,7 +60,7 @@ public final class Agent {
             for (Class<?> type : inst.getAllLoadedClasses()) if (TabTransformer.target(type.getName().replace('.', '/'))) {
                 gameLoader = type.getClassLoader(); break;
             }
-            if (gameLoader == null) throw new IllegalStateException("Keine Minecraft-Tab-Klasse gefunden");
+            if (gameLoader == null) throw new IllegalStateException("No Minecraft Tab class found");
             gameConfig = new GameConfig(gameLoader, Path.of(directory), root, service);
             autoWho = new AutoWho(gameLoader, hosts, service);
             transformer = new TabTransformer();
@@ -87,10 +87,10 @@ public final class Agent {
                     patched.add(type); inst.retransformClasses(type);
                 }
             }
-            if (transformer.changed.get() == 0) throw new IllegalStateException("Keine kompatible Minecraft-1.8.9-Tab-Klasse gefunden");
-            if (chatTransformer.changed.get() == 0) throw new IllegalStateException("Keine kompatible Chat-Klasse für /config gefunden");
-            if (tickTransformer.changed.get() == 0) throw new IllegalStateException("Kein kompatibler Spiel-Tick für Auto /who gefunden");
-            if (nameTagTransformer.changed.get() == 0) log("Optionaler Nametag-Renderer-Hook nicht verfügbar; Tab, Chat und /config bleiben aktiv");
+            if (transformer.changed.get() == 0) throw new IllegalStateException("No compatible Minecraft 1.8.9 Tab class found");
+            if (chatTransformer.changed.get() == 0) throw new IllegalStateException("No compatible chat class for /config found");
+            if (tickTransformer.changed.get() == 0) throw new IllegalStateException("No compatible game tick for auto /who found");
+            if (nameTagTransformer.changed.get() == 0) log("Optional nametag renderer hook not available; Tab, chat and /config stay active");
             Bridge.decorator = Agent::decorate;
             Bridge.tableHandler = Agent::table;
             Bridge.configHandler = gameConfig::action;
@@ -108,7 +108,7 @@ public final class Agent {
             }
             gameLoop = new GameLoop(gameLoader, gameConfig); gameLoop.start();
             diagnostics = new RuntimeDiagnostics(inst, gameLoader, root, gameLoop, autoWho); diagnostics.start();
-            status("installed", "Hooks installiert; tatsächliche Aufrufe stehen in runtime-<PID>.properties");
+            status("installed", "Hooks installed; actual calls are recorded in runtime-<PID>.properties");
             log("Hooks installed; transformed classes=" + patched.size() + "; runtime callbacks not yet verified");
             log("Nametag hooks: " + nameTagTransformer.classStates + "; world pass " + (worldNameTags == null ? "unavailable" : "ready"));
         } catch (Exception | LinkageError e) {
@@ -221,7 +221,7 @@ public final class Agent {
             Class<?> type = iterator.next();
             try { inst.retransformClasses(type); iterator.remove(); }
             catch (Exception | LinkageError e) {
-                if (failure == null) failure = new Exception("Hook konnte nicht vollständig entfernt werden; Spielneustart erforderlich", e);
+                if (failure == null) failure = new Exception("Hook could not be removed completely; restart the game", e);
                 else failure.addSuppressed(e);
             }
         }

@@ -72,21 +72,21 @@ public final class Boot {
     }
     public static synchronized void agentmain(String options, Instrumentation instrumentation) throws Exception {
         String[] parts = options == null ? new String[0] : options.split("\\|", 2);
-        if (parts.length != 2 || (!parts[0].equals("attach") && !parts[0].equals("detach"))) throw new IllegalArgumentException("Ungültige Agent-Optionen");
+        if (parts.length != 2 || (!parts[0].equals("attach") && !parts[0].equals("detach"))) throw new IllegalArgumentException("Invalid agent options");
         if (parts[0].equals("detach") && startupThread != null) startupThread.interrupt();
         Path root = Path.of(parts[1]).toRealPath();
         if (coreLoader != null && !root.equals(loadedRoot) && !parts[0].equals("detach"))
-            throw new IllegalStateException("Eine andere Programmversion ist bereits geladen. Minecraft vor dem Versionswechsel neu starten.");
+            throw new IllegalStateException("Another program version is already loaded. Restart Minecraft before switching versions.");
         if (coreLoader == null) {
             if (parts[0].equals("detach")) return;
             for (String file : new String[]{"core.jar", "bridge.jar", "screens.jar"})
-                if (!Files.isRegularFile(root.resolve("dist/" + file))) throw new IllegalStateException("Unvollständiges Programmpaket: " + file);
+                if (!Files.isRegularFile(root.resolve("dist/" + file))) throw new IllegalStateException("Incomplete program package: " + file);
             bridgeJar = new JarFile(root.resolve("dist/bridge.jar").toFile());
             instrumentation.appendToBootstrapClassLoaderSearch(bridgeJar);
             try {
                 if (Class.forName("local.bedwarstab.bridge.Bridge", false, null).getField("API_VERSION").getInt(null) != 8)
                     throw new NoSuchFieldException("bridge version");
-            } catch (ReflectiveOperationException e) { throw new IllegalStateException("Alte Bridge geladen; Minecraft neu starten", e); }
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException("Old bridge loaded; restart Minecraft", e); }
             // Keep ASM and Gson isolated from Minecraft's older dependencies.
             coreLoader = new URLClassLoader(new java.net.URL[] {
                 root.resolve("dist/core.jar").toUri().toURL()
@@ -109,9 +109,9 @@ public final class Boot {
         control = new RuntimeControl(DataPaths.directory(), release, action -> {
             synchronized (Boot.class) {
                 if (action.equals("attach") && active)
-                    return "Bereits aktiv. Gespeicherte Keys und Modus werden im Hintergrund übernommen; Tab öffnen.";
+                    return "Already active. Saved keys and mode are picked up in the background; open Tab.";
                 agentmain(action + "|" + release, instrumentation);
-                return action.equals("attach") ? "Erweiterung im laufenden Spiel aktiviert. Tab öffnen." : "Erweiterung deaktiviert. Erneutes Aktivieren mit Inject möglich.";
+                return action.equals("attach") ? "Activated in the running game. Open Tab." : "Deactivated. Click Inject to activate again.";
             }
         });
     }

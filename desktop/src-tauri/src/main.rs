@@ -30,8 +30,8 @@ impl App {
     fn root(&self) -> Result<PathBuf, String> { self.root.clone() }
 }
 
-const WITHOUT_HINT_ON: &str = "Dieses Minecraft lief schon, bevor StatsRader geladen werden konnte, deshalb ist Inject hier nicht möglich. Minecraft im Badlion-Launcher schließen und neu starten, dann Inject. Hilft das nicht, Badlion einmal komplett beenden (auch das Symbol im Infobereich) und neu öffnen.";
-const WITHOUT_HINT_OFF: &str = "Dieses Minecraft wurde ohne StatsRader gestartet, deshalb ist Inject hier nicht möglich. Schalte „Badlion immer mit StatsRader starten“ ein und starte Minecraft neu, oder öffne Badlion über „Badlion starten“.";
+const WITHOUT_HINT_ON: &str = "This Minecraft was already running before StatsRader could be loaded, so Inject is not possible here. Close Minecraft in the Badlion launcher and start it again, then click Inject. If that does not help, quit Badlion completely once (including its icon in the notification area) and open it again.";
+const WITHOUT_HINT_OFF: &str = "This Minecraft was started without StatsRader, so Inject is not possible here. Turn on “Always start Badlion with StatsRader” and restart Minecraft, or open Badlion via “Start Badlion”.";
 
 #[tauri::command]
 fn load_settings(app: State<App>) -> Result<AppSettings, String> { settings::load(&app.data()?) }
@@ -39,7 +39,7 @@ fn load_settings(app: State<App>) -> Result<AppSettings, String> { settings::loa
 #[tauri::command]
 fn save_settings(app: State<App>, values: AppSettings) -> Result<String, String> {
     settings::save(&app.data()?, &values)?;
-    Ok("Gespeichert. Die aktive StatsRader-Version übernimmt Keys und Modus automatisch nach laufenden API-Anfragen. Zusätzliche Serveradressen werden beim nächsten Aktivieren geladen.".into())
+    Ok("Saved. The active StatsRader version picks up keys and mode automatically after running API requests. Additional server addresses are loaded the next time you activate.".into())
 }
 
 #[tauri::command]
@@ -66,16 +66,16 @@ async fn start_badlion(handle: tauri::AppHandle, app: State<'_, App>) -> Result<
     let executable = match badlion::find(&data) {
         Some(found) => found,
         None => {
-            let picked = handle.dialog().file().set_title("Badlion Client.exe auswählen")
+            let picked = handle.dialog().file().set_title("Select Badlion Client.exe")
                 .add_filter("Badlion Client.exe", &["exe"]).blocking_pick_file();
-            let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok("Kein Badlion ausgewählt.".into()) };
-            if !badlion::valid_executable(&path) { return Err("Bitte die installierte Datei Badlion Client.exe auswählen.".into()); }
+            let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok("No Badlion selected.".into()) };
+            if !badlion::valid_executable(&path) { return Err("Please select the installed file Badlion Client.exe.".into()); }
             path
         }
     };
     settings::set(&data, "badlionLauncher", &executable.to_string_lossy())?;
     badlion::start(&executable, &root)?;
-    Ok("Badlion-Start aufgerufen. Jetzt Minecraft 1.8.9 im Launcher starten und danach hier Inject anklicken.".into())
+    Ok("Badlion start requested. Now start Minecraft 1.8.9 in the launcher, then click Inject here.".into())
 }
 
 #[tauri::command]
@@ -111,5 +111,5 @@ fn main() {
         .manage(App { data, root })
         .invoke_handler(tauri::generate_handler![load_settings, save_settings, list_games, without_hint, game_action, start_badlion, get_autostart, set_autostart, check_update, install_update])
         .run(tauri::generate_context!())
-        .expect("StatsRader konnte nicht starten");
+        .expect("StatsRader could not start");
 }

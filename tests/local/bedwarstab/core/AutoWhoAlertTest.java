@@ -58,7 +58,7 @@ public class AutoWhoAlertTest {
             check(messages.stream().anyMatch(s -> s.contains("[StarPlayer]") && s.contains("2.00/450") && s.contains("[Aqua]")), "stars threshold alert includes FKDR, stars, and team");
             check(messages.stream().anyMatch(s -> s.contains("[HighFkdr]") && s.contains("6.00/300") && s.contains("[Red]")), "FKDR threshold alert includes stars and team");
             check(messages.stream().noneMatch(s -> s.contains("ExactlyAtLimit")), "strict thresholds exclude exactly 400 stars and FKDR 5");
-            check(messages.stream().anyMatch(s -> s.contains("[HiddenPlayer]") && s.contains("ist genickt")), "Hypixel's missing player profile triggers a nick chat message");
+            check(messages.stream().anyMatch(s -> s.contains("[HiddenPlayer]") && s.contains("is nicked")), "Hypixel's missing player profile triggers a nick chat message");
             tickFor(who, mc, stats, 700);
             check(messages(mc).size() == 3, "stats and nick alerts are each announced only once in a round");
             who.close();
