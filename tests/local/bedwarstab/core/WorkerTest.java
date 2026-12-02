@@ -93,7 +93,55 @@ public class WorkerTest {
         check(gate.until == clock.get() + 120000, "Retry-After HTTP-date supported");
         liveCredentials(root, clock);
         independentProviders(root.getParent());
+        quotaPacing();
+        fullLobbyLoadsFast(root.getParent());
         System.out.println("PASS: " + checks + " worker lifecycle, cache and provider recovery checks (fake transport; no network)");
+    }
+    /** Bursts while the provider reports quota, spreads the last requests, fixed interval without headers. */
+    static void quotaPacing() {
+        StatsService.Gate gate = new StatsService.Gate();
+        check(StatsService.spacing(gate, 0, 1000) == 1000, "no quota headers: fixed interval");
+        StatsService.updateGate(gate, new StatsService.Reply(200, "", "150", "42", ""), 5_000);
+        check(gate.remaining == 150 && gate.resetAt == 47_000, "Hypixel quota headers are read");
+        check(StatsService.spacing(gate, 5_000, 250) == 0, "plenty of quota: no waiting");
+        gate.remaining = 5; gate.resetAt = 15_000;
+        check(StatsService.spacing(gate, 5_000, 250) == 2_000, "low quota: remaining requests spread until the reset");
+        gate.remaining = 5; gate.resetAt = 5_100;
+        check(StatsService.spacing(gate, 5_000, 250) == 250, "never faster than the minimum interval");
+    }
+    /** 16 players: Hypixel stats must not wait for Urchin's slower pace (was at least 16 s). */
+    static void fullLobbyLoadsFast(Path base) throws Exception {
+        Path root = Files.createTempDirectory(base, "lobby-");
+        Properties credentials = new Properties(); credentials.setProperty("hypixelKey", "test-only"); credentials.setProperty("urchinKey", "test-only");
+        DisplaySettings.write(root, credentials);
+        AtomicInteger hypixelActive = new AtomicInteger(), hypixelPeak = new AtomicInteger(), urchinCalls = new AtomicInteger();
+        StatsService service = new StatsService(root, (url, header, key) -> {
+            try {
+                if (header.equals("API-Key")) {
+                    hypixelPeak.accumulateAndGet(hypixelActive.incrementAndGet(), Math::max);
+                    Thread.sleep(100);
+                    hypixelActive.decrementAndGet();
+                    return new StatsService.Reply(200, PLAYER, "250", "300", "");
+                }
+                urchinCalls.incrementAndGet(); Thread.sleep(50);
+                return reply(200, CLEAR);
+            } catch (InterruptedException e) { Thread.currentThread().interrupt(); return reply(0, ""); }
+        }, System::currentTimeMillis, true);
+        try {
+            UUID[] lobby = new UUID[16];
+            for (int i = 0; i < lobby.length; i++) lobby[i] = UUID.randomUUID();
+            long start = System.currentTimeMillis(), deadline = start + 2500;
+            boolean all = false;
+            while (!all && System.currentTimeMillis() < deadline) {
+                all = true;
+                for (UUID player : lobby) if (!service.suffix(player).contains("FKDR")) all = false;
+                Thread.sleep(20);
+            }
+            long took = System.currentTimeMillis() - start;
+            check(all, "all 16 players' Hypixel stats within 2.5 s (took " + took + " ms)");
+            check(hypixelPeak.get() <= 4, "at most 4 Hypixel requests at once (peak " + hypixelPeak.get() + ")");
+            check(urchinCalls.get() <= 1 + took / 1000 + 1, "Urchin keeps its own 1 s pace (" + urchinCalls.get() + " calls in " + took + " ms)");
+        } finally { service.close(); }
     }
     static void independentProviders(Path base) throws Exception {
         Path root = Files.createTempDirectory(base, "parallel-");

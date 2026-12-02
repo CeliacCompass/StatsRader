@@ -22,7 +22,7 @@ public final class StatsService implements AutoCloseable {
     private final Path settingsRoot;
     private volatile DisplaySettings display;
     private final ScheduledExecutorService worker;
-    private final ThreadPoolExecutor requests;
+    private final ThreadPoolExecutor hypixelRequests, urchinRequests;
     private final boolean scheduled;
     private final LinkedHashMap<UUID, Entry> cache = new LinkedHashMap<>(64, .75f, true);
     private final LinkedBlockingQueue<UUID> queue = new LinkedBlockingQueue<>(512);
@@ -34,7 +34,13 @@ public final class StatsService implements AutoCloseable {
     private final Set<HttpURLConnection> connections = ConcurrentHashMap.newKeySet();
     @FunctionalInterface interface Transport { Reply fetch(String address, String header, String key); }
 
-    static final class Gate { volatile long until; long nextRequestAt; volatile boolean invalidKey; }
+    /**
+     * Per-provider pacing. {@code remaining}/{@code resetAt} come from the provider's own RateLimit headers;
+     * -1 means the provider does not send them, and a fixed interval is used instead.
+     */
+    static final class Gate { volatile long until; long nextRequestAt; volatile boolean invalidKey; int remaining = -1; long resetAt; }
+    /** Below this many requests left in the provider's window, the rest is spread evenly until the reset. */
+    static final int QUOTA_RESERVE = 10;
     static final class Entry {
         volatile String bw = "§8BW:…", blacklist = " §8U:…";
         ParsedStats stats;
@@ -59,8 +65,11 @@ public final class StatsService implements AutoCloseable {
         worker = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "BedwarsTab-API"); thread.setDaemon(true); return thread;
         });
-        requests = new ThreadPoolExecutor(4, 4, 0, TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(4), r -> { Thread thread = new Thread(r, "BedwarsTab-Request"); thread.setDaemon(true); return thread; });
+        // Separate workers per provider: a request waiting for Urchin's slower pace never holds up Hypixel stats.
+        hypixelRequests = new ThreadPoolExecutor(4, 4, 0, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(32), r -> { Thread thread = new Thread(r, "BedwarsTab-Hypixel"); thread.setDaemon(true); return thread; });
+        urchinRequests = new ThreadPoolExecutor(2, 2, 0, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(32), r -> { Thread thread = new Thread(r, "BedwarsTab-Urchin"); thread.setDaemon(true); return thread; });
         if (schedule) worker.scheduleWithFixedDelay(this::dispatch, 100, 100, TimeUnit.MILLISECONDS);
     }
     static String validMode(String value) {
@@ -226,31 +235,32 @@ public final class StatsService implements AutoCloseable {
         if (closed) return;
         long now = clock.getAsLong();
         if (now >= nextCredentialCheck) { reloadCredentials(); nextCredentialCheck = now + 1000; }
-        if (requests.getActiveCount() + requests.getQueue().size() >= 3) return;
-        UUID uuid = queue.poll();
-        if (uuid == null) return;
-        Entry entry;
-        int count = 0;
-        boolean stats, tags;
-        synchronized (cache) {
-            entry = cache.get(uuid);
-            if (entry == null) return;
-            now = clock.getAsLong();
-            if (now - entry.seen <= 15000) {
-                if ((display.anyStats() || entry.alertWanted) && now >= entry.statsDue) count++;
-                if (display.enabled(Category.BLACKLIST) && now >= entry.blacklistDue) count++;
+        // Up to 8 players per tick, so a full lobby is requested at once and each provider paces itself.
+        for (int i = 0; i < 8 && hypixelRequests.getQueue().remainingCapacity() > 0; i++) {
+            UUID uuid = queue.poll();
+            if (uuid == null) return;
+            Entry entry;
+            boolean stats, tags;
+            synchronized (cache) {
+                entry = cache.get(uuid);
+                if (entry == null) continue;
+                now = clock.getAsLong();
+                boolean recent = now - entry.seen <= 15000;
+                stats = recent && (display.anyStats() || entry.alertWanted) && now >= entry.statsDue;
+                // Tags wait for a free Urchin slot; the player is queued again by the next Tab render.
+                tags = recent && display.enabled(Category.BLACKLIST) && now >= entry.blacklistDue
+                    && urchinRequests.getQueue().remainingCapacity() > 0;
+                int count = (stats ? 1 : 0) + (tags ? 1 : 0);
+                if (count == 0) { entry.queued = false; continue; }
+                entry.pendingRequests = count;
             }
-            if (count == 0) { entry.queued = false; return; }
-            entry.pendingRequests = count;
-            stats = (display.anyStats() || entry.alertWanted) && now >= entry.statsDue;
-            tags = display.enabled(Category.BLACKLIST) && now >= entry.blacklistDue;
+            if (stats) submitRequest(uuid, entry, true);
+            if (tags) submitRequest(uuid, entry, false);
         }
-        if (stats) submitRequest(uuid, entry, true);
-        if (tags) submitRequest(uuid, entry, false);
     }
     private void submitRequest(UUID uuid, Entry entry, boolean stats) {
         try {
-            requests.execute(() -> {
+            (stats ? hypixelRequests : urchinRequests).execute(() -> {
                 try {
                     if (stats) fetchStats(uuid, entry);
                     else fetchUrchin(uuid, entry);
@@ -277,7 +287,7 @@ public final class StatsService implements AutoCloseable {
         if (hypixel.invalidKey) { statsStatus(entry, "§cBW:AUTH"); entry.statsDue = Long.MAX_VALUE; return; }
         if (now < hypixel.until) { statsStatus(entry, "§eBW:LIMIT"); entry.statsDue = hypixel.until; return; }
         try {
-            if (!awaitPermit(hypixel, 500)) return;
+            if (!awaitPermit(hypixel, 250)) return;
             Reply r = transport.fetch("https://api.hypixel.net/v2/player?uuid=" + uuid.toString().replace("-", ""), "API-Key", key);
             if (closed) return;
             long completed = clock.getAsLong(); updateGate(hypixel, r, completed);
@@ -314,17 +324,32 @@ public final class StatsService implements AutoCloseable {
             if (!closed) { entry.blacklist = " §eU:?"; entry.blacklistDue = clock.getAsLong() + 60000; log("Urchin worker: " + e.getClass().getSimpleName()); }
         }
     }
-    private boolean awaitPermit(Gate gate, long intervalMillis) throws InterruptedException {
+    private boolean awaitPermit(Gate gate, long fallbackMillis) throws InterruptedException {
         if (!scheduled) return true;
         synchronized (gate) {
             while (!closed && !gate.invalidKey) {
                 long now = clock.getAsLong();
                 long ready = Math.max(gate.until, gate.nextRequestAt);
-                if (now >= ready) { gate.nextRequestAt = now + intervalMillis; return true; }
+                if (now >= ready) {
+                    gate.nextRequestAt = now + spacing(gate, now, fallbackMillis);
+                    // Local estimate for parallel requests; the next reply's header corrects it.
+                    if (gate.remaining > 0) gate.remaining--;
+                    return true;
+                }
                 gate.wait(Math.max(1, ready - now));
             }
         }
         return false;
+    }
+    /**
+     * Requests go out immediately while the provider reports plenty of quota left; the last ones are spread
+     * evenly until its window resets, so the limit is never hit. Without quota headers: a fixed interval.
+     */
+    static long spacing(Gate gate, long now, long fallbackMillis) {
+        if (gate.remaining < 0) return fallbackMillis;
+        if (gate.remaining > QUOTA_RESERVE) return 0;
+        long window = Math.max(0, gate.resetAt - now);
+        return Math.max(fallbackMillis, window / Math.max(1, gate.remaining));
     }
     /** Runs only on the API worker, so old requests finish before credentials and gates change. */
     private void reloadCredentials() {
@@ -374,6 +399,9 @@ public final class StatsService implements AutoCloseable {
                 }
                 gate.until = now + Math.min(seconds, 86400) * 1000;
             }
+            // Quota left and seconds until the window resets (Hypixel's RateLimit-* headers).
+            try { if (!r.remaining.isEmpty()) gate.remaining = Math.max(0, Integer.parseInt(r.remaining.trim())); } catch (NumberFormatException ignored) { }
+            try { if (!r.reset.isEmpty()) gate.resetAt = now + Math.max(0, Long.parseLong(r.reset.trim())) * 1000; } catch (NumberFormatException ignored) { }
             gate.notifyAll();
         }
     }
@@ -604,7 +632,7 @@ public final class StatsService implements AutoCloseable {
         return level + xp / 5000;
     }
     public void close() {
-        closed = true; worker.shutdownNow(); requests.shutdownNow(); queue.clear();
+        closed = true; worker.shutdownNow(); hypixelRequests.shutdownNow(); urchinRequests.shutdownNow(); queue.clear();
         synchronized (hypixel) { hypixel.notifyAll(); }
         synchronized (urchin) { urchin.notifyAll(); }
         synchronized (connections) { for (HttpURLConnection connection : connections) connection.disconnect(); connections.clear(); }
