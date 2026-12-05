@@ -19,7 +19,7 @@ import org.apache.logging.log4j.Logger;
     clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public final class StatsRaderMod {
     public static final String ID = "statsrader";
-    public static final String VERSION = "0.4.1";
+    public static final String VERSION = "0.4.2";
     static final Logger LOG = LogManager.getLogger("StatsRader");
     private ModSettings settings;
     private volatile boolean openConfig;
