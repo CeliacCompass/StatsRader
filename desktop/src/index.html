@@ -8,106 +8,90 @@
 </head>
 <body>
   <div class="window">
-    <!-- Apple-style title bar: the empty area drags the window, double-click zooms. -->
+    <!-- Title bar: the empty area drags the window, double-click maximizes. -->
     <header class="titlebar" data-tauri-drag-region>
-      <div class="lights">
-        <button class="light close" id="close" aria-label="Close" title="Close"></button>
-        <button class="light minimize" id="minimize" aria-label="Minimize" title="Minimize"></button>
-        <button class="light zoom" id="zoom" aria-label="Zoom" title="Zoom"></button>
+      <img class="app-icon" src="assets/logo.png" alt="" data-tauri-drag-region>
+      <span class="app-name" data-tauri-drag-region>StatsRader</span>
+      <div class="controls">
+        <button class="ctl" id="minimize" aria-label="Minimize" title="Minimize">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10"/></svg>
+        </button>
+        <button class="ctl" id="zoom" aria-label="Maximize" title="Maximize">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9"/></svg>
+        </button>
+        <button class="ctl close" id="close" aria-label="Close" title="Close">
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg>
+        </button>
       </div>
     </header>
 
     <main class="page">
-      <section class="hero" data-tauri-drag-region>
-        <div>
-          <h1>StatsRader</h1>
-          <p class="muted">Your lobby. Your stats. At a glance.</p>
-        </div>
-        <span class="pill">BADLION&nbsp;&nbsp;/&nbsp;&nbsp;1.8.9</span>
-      </section>
+      <div class="column">
+        <!-- Shown only when a signed update is available. -->
+        <section class="update" id="update" role="status" hidden>
+          <p id="update-text">Update available</p>
+          <button class="btn ghost" id="update-later">Later</button>
+          <button class="btn primary" id="update-install">Install now</button>
+        </section>
 
-      <!-- Shown only when a signed update is available. -->
-      <section class="glass update" id="update" role="status" hidden>
-        <span class="update-dot" aria-hidden="true"></span>
-        <p id="update-text">Update available</p>
-        <button class="btn primary" id="update-install">Install now</button>
-        <button class="btn" id="update-later">Later</button>
-      </section>
+        <section class="game" aria-labelledby="connection">
+          <p class="status-line" id="connection"><span class="dot"></span>Looking for a game …</p>
+          <p class="sub">Badlion · Minecraft 1.8.9</p>
 
-      <div class="layout">
-        <aside class="glass sidebar">
-          <img class="logo" src="assets/logo.png" alt="StatsRader logo">
-          <p class="eyebrow">YOUR MATCH AT A GLANCE</p>
-          <h2 class="tagline">Know more. Play better.</h2>
-          <ol class="steps">
-            <li><strong>01&nbsp;&nbsp;Add your keys</strong><span>Hypixel stats &amp; Urchin tags</span></li>
-            <li><strong>02&nbsp;&nbsp;Prepare Badlion</strong><span>Start it here, then open Minecraft</span></li>
-            <li><strong>03&nbsp;&nbsp;Inject &amp; play</strong><span>Press Tab to see the stats</span></li>
-          </ol>
-          <div class="ingame">
-            <p class="eyebrow muted-eyebrow">IN GAME</p>
-            <p class="command">/config</p>
-            <p class="small muted">Choose categories &amp; transparency</p>
+          <div class="row">
+            <div class="select-wrap grow">
+              <select id="games" aria-label="Running game">
+                <option>Minecraft is not running yet</option>
+              </select>
+            </div>
+            <button class="btn icon" id="refresh" aria-label="Refresh" title="Refresh">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>
+            </button>
           </div>
-        </aside>
 
-        <div class="content">
-          <section class="glass card" aria-labelledby="connection-title">
-            <h3 id="connection-title">Game connection</h3>
-            <p class="status-line" id="connection"><span class="dot"></span>Looking for a game …</p>
-            <div class="row">
-              <div class="select-wrap grow">
-                <select id="games" aria-label="Running game">
-                  <option>Minecraft is not running yet</option>
-                </select>
-              </div>
-              <button class="btn" id="refresh">Refresh</button>
-            </div>
-            <div class="row">
-              <button class="btn" id="start-badlion">Start Badlion</button>
-              <button class="btn primary" id="inject">Inject</button>
-              <button class="btn" id="detach">Deactivate</button>
-            </div>
-            <label class="switch-row">
-              <input type="checkbox" id="always" role="switch">
-              <span class="switch" aria-hidden="true"></span>
+          <div class="row actions">
+            <button class="btn primary" id="inject">Inject</button>
+            <button class="btn" id="start-badlion">Start Badlion</button>
+            <button class="btn ghost" id="detach">Deactivate</button>
+          </div>
+
+          <label class="switch-row">
+            <span class="switch-text">
               <span class="switch-label">Always start Badlion with StatsRader</span>
+              <span class="hint">Also from Badlion's own shortcut. Applies to all Java programs of your Windows account,
+                so turn it off before removing StatsRader.</span>
+            </span>
+            <input type="checkbox" id="always" role="switch">
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+        </section>
+
+        <section class="settings" aria-labelledby="settings-title">
+          <h2 id="settings-title">Settings</h2>
+          <label class="field"><span>Hypixel API key</span><input type="password" id="hypixel" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span>Urchin API key <em>optional</em></span><input type="password" id="urchin" autocomplete="off" spellcheck="false"></label>
+          <div class="pair">
+            <label class="field"><span>Bed Wars mode</span>
+              <span class="select-wrap"><select id="mode">
+                <option value="overall">Overall</option><option value="eight_one">Solo</option><option value="eight_two">Doubles</option>
+                <option value="four_three">3v3v3v3</option><option value="four_four">4v4v4v4</option><option value="two_four">4v4</option>
+              </select></span>
             </label>
-            <p class="small muted">Also works when you start Badlion from its own shortcut. Applies to all Java programs of your Windows account;
-              turn it off before removing StatsRader, otherwise Java programs will not start.</p>
-          </section>
+            <label class="field"><span>Proxy <em>optional</em></span><input type="text" id="aliases" placeholder="free.stopthelag.lol" spellcheck="false" title="Additional Hypixel addresses, separated by commas"></label>
+          </div>
+          <div class="row save-row">
+            <p class="hint grow">Stored only on this PC.</p>
+            <button class="btn" id="save">Save</button>
+          </div>
+        </section>
 
-          <section class="glass card" aria-labelledby="settings-title">
-            <h3 id="settings-title">Keys &amp; settings</h3>
-            <div class="grid">
-              <label class="field">Hypixel API key<input type="password" id="hypixel" autocomplete="off"></label>
-              <label class="field">Urchin API key<input type="password" id="urchin" autocomplete="off"></label>
-              <label class="field">Bedwars mode
-                <span class="select-wrap"><select id="mode">
-                  <option value="overall">Overall</option><option value="eight_one">Solo</option><option value="eight_two">Doubles</option>
-                  <option value="four_three">3v3v3v3</option><option value="four_four">4v4v4v4</option><option value="two_four">4v4</option>
-                </select></span>
-              </label>
-              <label class="field">Proxy address · optional<input type="text" id="aliases" placeholder="e.g. free.stopthelag.lol" title="Additional Hypixel addresses, separated by commas"></label>
-            </div>
-            <div class="row between">
-              <p class="small muted">Stored only on your PC<br>Keys can be changed while you play</p>
-              <button class="btn" id="save">Save keys</button>
-            </div>
-          </section>
-
-          <section class="glass card status" aria-live="polite">
-            <p class="eyebrow">STATUS</p>
-            <p id="status" class="muted">Ready for your next round. Save your keys, start Badlion from this app and click Inject once the game is running.</p>
-          </section>
-        </div>
+        <p class="tip">In game, <code>/config</code> picks the columns and the background.</p>
       </div>
-
-      <footer class="footer">
-        <span>HYPIXEL STATS&nbsp;&nbsp;+&nbsp;&nbsp;URCHIN TAGS</span>
-        <span>StatsRader&nbsp;&nbsp;/&nbsp;&nbsp;0.4 Beta</span>
-      </footer>
     </main>
+
+    <footer class="statusbar" aria-live="polite">
+      <p id="status">Save your keys, start Badlion from here and click Inject once the game is running.</p>
+    </footer>
   </div>
   <script src="app.js"></script>
 </body>

@@ -5,7 +5,7 @@ const invoke = tauri ? tauri.core.invoke : null;
 const appWindow = tauri ? tauri.window.getCurrentWindow() : null;
 const $ = (id) => document.getElementById(id);
 
-// ---------- Apple-style window controls ----------
+// ---------- window controls ----------
 if (appWindow) {
   $("close").addEventListener("click", () => appWindow.close());
   $("minimize").addEventListener("click", () => appWindow.minimize());
