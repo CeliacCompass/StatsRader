@@ -10,6 +10,7 @@ final class AutoWho implements AutoCloseable {
     private final Method server, scoreboard, objective, title, scores, scoreName, team, format, send;
     private final Method network, playerInfoList, profile, profileName, profileId, localChat, printChat;
     private final Method infoTeam, teamName, teamPrefix;
+    private final Constructor<?> chatText;
     private final RoundStartTracker rounds = new RoundStartTracker();
     private final ServerHosts hosts;
     private final StatsService stats;
@@ -56,7 +57,10 @@ final class AutoWho implements AutoCloseable {
         hud = mc.getField("q");
         Method chatGetter = hud.getType().getMethod("d");
         Class<?> chatType = chatGetter.getReturnType();
-        localChat = chatGetter; printChat = chatType.getMethod("a", String.class);
+        // GuiNewChat.printChatMessage(IChatComponent) with a ChatComponentText. GuiNewChat.a(String) is
+        // addToSentMessages: it only fills the arrow-key history, so alerts there never appear in the chat.
+        localChat = chatGetter; printChat = chatType.getMethod("a", Class.forName("eu", false, loader));
+        chatText = Class.forName("fa", false, loader).getConstructor(String.class);
     }
     synchronized void tick(Object minecraft) {
         if (closed) return;
@@ -126,8 +130,7 @@ final class AutoWho implements AutoCloseable {
                     evaluated.add(uuid);
                     nickedPlayers++;
                     String name = String.valueOf(profileName.invoke(gameProfile));
-                    Object gui = localChat.invoke(playerHud(minecraft));
-                    printChat.invoke(gui, "§e[" + name + "] §7is nicked.");
+                    print(minecraft, "§e[" + name + "] §7is nicked.");
                     messagesSent++;
                     roundMessageSent = true;
                     Agent.log("Lobby nick alert message displayed (player details omitted)");
@@ -141,8 +144,7 @@ final class AutoWho implements AutoCloseable {
             matches++;
             String name = String.valueOf(profileName.invoke(gameProfile));
             String message = "§b[" + name + "] §f" + values.fkdr() + "/" + values.stars() + " §7[" + teamLabel(info) + "]";
-            Object gui = localChat.invoke(playerHud(minecraft));
-            printChat.invoke(gui, message);
+            print(minecraft, message);
             messagesSent++;
             roundMessageSent = true;
             Agent.log("Lobby alert message displayed (player details omitted)");
@@ -154,8 +156,9 @@ final class AutoWho implements AutoCloseable {
         else if (ready > 0 || !evaluated.isEmpty()) alertState = "no_players_over_threshold";
         else if (!alertState.startsWith("hook_error_")) alertState = "no_unchecked_players";
     }
-    private Object playerHud(Object minecraft) throws IllegalAccessException {
-        return hud.get(minecraft);
+    /** Shows a local message in the chat window; nothing is sent to the server. */
+    private void print(Object minecraft, String message) throws ReflectiveOperationException {
+        printChat.invoke(localChat.invoke(hud.get(minecraft)), chatText.newInstance(message));
     }
     private String teamLabel(Object info) throws ReflectiveOperationException {
         Object team = infoTeam.invoke(info);

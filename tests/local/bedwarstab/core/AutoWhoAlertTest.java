@@ -61,6 +61,7 @@ public class AutoWhoAlertTest {
             check(messages.stream().anyMatch(s -> s.contains("[HiddenPlayer]") && s.contains("is nicked")), "Hypixel's missing player profile triggers a nick chat message");
             tickFor(who, mc, stats, 700);
             check(messages(mc).size() == 3, "stats and nick alerts are each announced only once in a round");
+            check(sentHistory(mc).isEmpty(), "alerts appear in the chat window, never in the arrow-key history: " + sentHistory(mc));
             who.close();
         }
         System.out.println("PASS: match-only chat alerts, nick detection, thresholds, team and deduplication");
@@ -77,6 +78,11 @@ public class AutoWhoAlertTest {
         Object hud = mc.getClass().getField("q").get(mc), chat = hud.getClass().getMethod("d").invoke(hud);
         @SuppressWarnings("unchecked") List<String> messages = (List<String>) chat.getClass().getField("messages").get(chat);
         return messages;
+    }
+    private static List<String> sentHistory(Object mc) throws Exception {
+        Object hud = mc.getClass().getField("q").get(mc), chat = hud.getClass().getMethod("d").invoke(hud);
+        @SuppressWarnings("unchecked") List<String> history = (List<String>) chat.getClass().getField("sentHistory").get(chat);
+        return history;
     }
     private static String player(long stars, long kills, long deaths) {
         return "{\"success\":true,\"player\":{\"achievements\":{\"bedwars_level\":" + stars +
