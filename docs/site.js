@@ -1,7 +1,7 @@
 // Points the download buttons straight at the newest files. Without JavaScript, or if GitHub's API is
 // unreachable, the buttons keep linking to the Releases page.
 (async () => {
-  const repo = "CeliacCompass/StatsRader";
+  const repo = "RainStainn/StatsRader";
   let releases;
   try {
     const response = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=30`, { headers: { Accept: "application/vnd.github+json" } });

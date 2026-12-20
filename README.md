@@ -3,17 +3,17 @@
   <h1>StatsRader</h1>
   <p>Your lobby. Your stats. At a glance.</p>
   <p>Bedwars statistics right in the Minecraft player list.</p>
-  <p><a href="https://celiaccompass.github.io/StatsRader/"><b>Website</b></a> · <a href="https://github.com/CeliacCompass/StatsRader/releases/latest"><b>Download</b></a></p>
+  <p><a href="https://rainstainn.github.io/StatsRader/"><b>Website</b></a> · <a href="https://github.com/RainStainn/StatsRader/releases/latest"><b>Download</b></a></p>
 </div>
 
 ## Download
 
-Get the installer **StatsRader_…_x64-setup.exe** from [Releases](https://github.com/CeliacCompass/StatsRader/releases).
+Get the installer **StatsRader_…_x64-setup.exe** from [Releases](https://github.com/RainStainn/StatsRader/releases).
 About 3 MB, installs for your Windows account only (no admin rights), with a Start menu entry and uninstall via Windows Settings. **Updates arrive automatically:** when a new version is out, the app tells you at start and installs it with one click. Every update is digitally signed and verified before it is installed.
 
 Since version 0.4 the app is written in Rust (Tauri) and starts in well under a second. It no longer ships Java, because Minecraft brings its own. Requirements: Windows 10/11 (64-bit, WebView2 is already included), Badlion and Minecraft **1.8.9**.
 
-**Forge 1.8.9 instead of Badlion?** The Forge mod `StatsRader-Forge-….jar` (beta) is on the [Releases](https://github.com/CeliacCompass/StatsRader/releases) page too; see [forge/README.md](forge/README.md).
+**Forge 1.8.9 instead of Badlion?** The Forge mod `StatsRader-Forge-….jar` (beta) is on the [Releases](https://github.com/RainStainn/StatsRader/releases) page too; see [forge/README.md](forge/README.md).
 
 You only need the installer from Releases. The folders here contain source code, tests, artwork and build tools for development.
 

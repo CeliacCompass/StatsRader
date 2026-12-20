@@ -13,7 +13,7 @@ StatsRader as a regular Forge mod: Bed Wars stats right inside Minecraft, withou
 ## Installation
 
 1. Install [Forge 1.8.9](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.8.9.html) (`11.15.1.2318`), or create a Forge 1.8.9 instance in a launcher such as the Modrinth App
-2. Put `StatsRader-Forge-<version>.jar` from the [releases](https://github.com/CeliacCompass/StatsRader/releases) into the `mods` folder
+2. Put `StatsRader-Forge-<version>.jar` from the [releases](https://github.com/RainStainn/StatsRader/releases) into the `mods` folder
 3. Start Minecraft with the Forge profile (Java 8)
 
 ## Setup in game

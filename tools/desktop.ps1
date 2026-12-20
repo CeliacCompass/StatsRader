@@ -59,7 +59,7 @@ $latest = [ordered]@{
     platforms = [ordered]@{
         'windows-x86_64' = [ordered]@{
             signature = (Get-Content -LiteralPath "$setup.sig" -Raw).Trim()
-            url = "https://github.com/CeliacCompass/StatsRader/releases/download/v$version/$setupName"
+            url = "https://github.com/RainStainn/StatsRader/releases/download/v$version/$setupName"
         }
     }
 }
