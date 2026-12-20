@@ -3,6 +3,7 @@
   <h1>StatsRader</h1>
   <p>Your lobby. Your stats. At a glance.</p>
   <p>Bedwars statistics right in the Minecraft player list.</p>
+  <p><a href="https://celiaccompass.github.io/StatsRader/"><b>Website</b></a> · <a href="https://github.com/CeliacCompass/StatsRader/releases/latest"><b>Download</b></a></p>
 </div>
 
 ## Download
@@ -12,9 +13,11 @@ About 3 MB, installs for your Windows account only (no admin rights), with a Sta
 
 Since version 0.4 the app is written in Rust (Tauri) and starts in well under a second. It no longer ships Java, because Minecraft brings its own. Requirements: Windows 10/11 (64-bit, WebView2 is already included), Badlion and Minecraft **1.8.9**.
 
+**Forge 1.8.9 instead of Badlion?** The Forge mod `StatsRader-Forge-….jar` (beta) is on the [Releases](https://github.com/CeliacCompass/StatsRader/releases) page too; see [forge/README.md](forge/README.md).
+
 You only need the installer from Releases. The folders here contain source code, tests, artwork and build tools for development.
 
-![StatsRader desktop app](previews/statsrader-app.png)
+![StatsRader desktop app](docs/img/app.png)
 
 ## Features
 
@@ -22,12 +25,12 @@ You only need the installer from Releases. The folders here contain source code,
 - Hypixel prestige colours for stars, from 0 to 10,000+.
 - An extra line with stars and FKDR below every player's nametag; the normal name stays unchanged.
 - Colour tiers for stat values; Urchin tags and server-side HP/score values on the far right.
-- **`/config`** in game for stat columns, background transparency and the separate **Nametag stats** switch.
-- Automatic **`/who`** when a Bedwars round starts, plus chat alerts for strong and nicked players.
+- **`/config`** in game for stat columns, background transparency, the separate **Nametag stats** switch and the lobby alert limits, which you type in.
+- Automatic **`/who`** when a Bedwars round starts, plus `[StatsRader]` chat alerts for strong and nicked players (by default above 400 stars or FKDR 5).
 - Masked API key fields; keys can be changed while you play.
 - **Inject** and **Deactivate** for a prepared game session.
 - Optional additional Hypixel server addresses for proxies.
-- Liquid glass design with Apple-style window controls.
+- Clean black design with a green accent and Windows window controls.
 
 ## Quick start
 
