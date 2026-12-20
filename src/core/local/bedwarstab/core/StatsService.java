@@ -410,50 +410,52 @@ public final class StatsService implements AutoCloseable {
         for (int i = 0; i < colors.length; i++) if (name.contains(colors[i])) return codes[i];
         return "§f";
     }
-    /** Presets the in-game /config steps through; FKDR in hundredths. */
-    static final long[] ALERT_STAR_STEPS = {100, 200, 300, 400, 500, 750, 1000, 1500};
-    static final long[] ALERT_FKDR_STEPS = {100, 200, 300, 400, 500, 600, 800, 1000};
-    /** The next preset above the current value, back to the first after the last. */
-    static long nextStep(long[] steps, long current) {
-        for (long step : steps) if (step > current) return step;
-        return steps[0];
-    }
     static String formatFkdr(long hundredths) {
         return java.math.BigDecimal.valueOf(hundredths, 2).stripTrailingZeros().toPlainString();
     }
-    String alertStarsLabel() { return "Alert above stars: §e" + alertStars; }
-    String alertFkdrLabel() { return "Alert above FKDR: §e" + formatFkdr(alertFkdrHundredths); }
-    /** /config button: step the star (true) or FKDR (false) limit to the next preset, save it and apply it at once. */
-    void cycleAlertThreshold(boolean stars) throws IOException {
+    /** Current limits as typed in /config: "400" and "5". */
+    String alertStarsText() { return Long.toString(alertStars); }
+    String alertFkdrText() { return formatFkdr(alertFkdrHundredths); }
+    /**
+     * Typed /config input for the star (true) or FKDR (false) limit: a valid value is saved and applies at once.
+     * Returns false and changes nothing when the input is invalid.
+     */
+    boolean setAlertThreshold(boolean stars, String input) throws IOException {
         if (stars) {
-            final long next = nextStep(ALERT_STAR_STEPS, alertStars);
-            DisplaySettings.update(settingsRoot, p -> p.setProperty("alertStars", Long.toString(next)));
-            alertStars = next;
+            final long value = parseAlertStars(input);
+            if (value < 0) return false;
+            DisplaySettings.update(settingsRoot, p -> p.setProperty("alertStars", Long.toString(value)));
+            alertStars = value;
         } else {
-            final long next = nextStep(ALERT_FKDR_STEPS, alertFkdrHundredths);
-            DisplaySettings.update(settingsRoot, p -> p.setProperty("alertFkdr", formatFkdr(next)));
-            alertFkdrHundredths = next;
+            final long value = parseAlertFkdr(input);
+            if (value < 0) return false;
+            DisplaySettings.update(settingsRoot, p -> p.setProperty("alertFkdr", formatFkdr(value)));
+            alertFkdrHundredths = value;
         }
+        return true;
     }
     private void applyAlertThresholds(Properties p) {
         alertStars = alertStars(p.getProperty("alertStars"));
         alertFkdrHundredths = alertFkdrHundredths(p.getProperty("alertFkdr"));
     }
-    /** Whole stars 0–100000; anything else falls back to the default. */
-    static long alertStars(String value) {
+    /** Whole stars 0–100000, or -1. */
+    static long parseAlertStars(String value) {
         try {
             long stars = Long.parseLong(value == null ? "" : value.trim());
-            return stars >= 0 && stars <= 100000 ? stars : DEFAULT_ALERT_STARS;
-        } catch (NumberFormatException e) { return DEFAULT_ALERT_STARS; }
+            return stars >= 0 && stars <= 100000 ? stars : -1;
+        } catch (NumberFormatException e) { return -1; }
     }
-    /** FKDR 0–1000 with up to two decimals ("5", "3.5", "2,25"), stored in hundredths; otherwise the default. */
-    static long alertFkdrHundredths(String value) {
+    /** FKDR 0–1000 with up to two decimals ("5", "3.5", "2,25") in hundredths, or -1. */
+    static long parseAlertFkdr(String value) {
         try {
             java.math.BigDecimal fkdr = new java.math.BigDecimal(value == null ? "" : value.trim().replace(',', '.'));
-            if (fkdr.signum() < 0 || fkdr.compareTo(java.math.BigDecimal.valueOf(1000)) > 0 || fkdr.scale() > 2) return DEFAULT_ALERT_FKDR_HUNDREDTHS;
+            if (fkdr.signum() < 0 || fkdr.compareTo(java.math.BigDecimal.valueOf(1000)) > 0 || fkdr.scale() > 2) return -1;
             return fkdr.movePointRight(2).longValueExact();
-        } catch (NumberFormatException | ArithmeticException e) { return DEFAULT_ALERT_FKDR_HUNDREDTHS; }
+        } catch (NumberFormatException | ArithmeticException e) { return -1; }
     }
+    /** Saved limits; a missing or broken value falls back to the default. */
+    static long alertStars(String value) { long v = parseAlertStars(value); return v < 0 ? DEFAULT_ALERT_STARS : v; }
+    static long alertFkdrHundredths(String value) { long v = parseAlertFkdr(value); return v < 0 ? DEFAULT_ALERT_FKDR_HUNDREDTHS : v; }
     static String label(int code) {
         if (code == 401 || code == 403) return "AUTH";
         if (code == 429) return "LIMIT";

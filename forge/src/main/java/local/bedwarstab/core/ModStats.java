@@ -35,10 +35,10 @@ public final class ModStats implements AutoCloseable {
     }
     /** "pending", "npc", "nick_or_unavailable" or an error state. */
     public String alertState(UUID uuid) { return service.alertState(uuid); }
-    /** Lobby alert limits for /config: labels, and a click steps to the next preset and saves it. */
-    public String alertStarsLabel() { return service.alertStarsLabel(); }
-    public String alertFkdrLabel() { return service.alertFkdrLabel(); }
-    public void cycleAlertThreshold(boolean stars) throws IOException { service.cycleAlertThreshold(stars); }
+    /** Lobby alert limits as typed in /config ("400", "5"). */
+    public String alertText(boolean stars) { return stars ? service.alertStarsText() : service.alertFkdrText(); }
+    /** Saves a typed limit when it is valid; false (nothing changed) otherwise. */
+    public boolean setAlertThreshold(boolean stars, String input) throws IOException { return service.setAlertThreshold(stars, input); }
 
     public static String prestige(long stars) { return Prestige.format(stars); }
     /** "[StatsRader] " in front of every chat line of the mod. */

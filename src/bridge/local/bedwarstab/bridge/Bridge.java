@@ -123,6 +123,15 @@ public final class Bridge {
             return fn != null && fn.test(screen, key);
         } catch (Throwable failure) { lastFailure = "chat: " + failure.getClass().getName(); return false; }
     }
+    public static volatile java.util.function.BiFunction<Integer, String, String> alertHandler;
+    /** /config alert limit fields: which 0 = stars, 1 = FKDR; null input reads, other input saves when valid. */
+    public static String alert(int which, String input) {
+        try {
+            var fn = alertHandler;
+            if (fn != null) return fn.apply(which, input);
+        } catch (Throwable failure) { lastFailure = "alert: " + failure.getClass().getName(); }
+        return which == 0 ? "400" : "5";
+    }
     public static String[] config(int action) {
         try {
             IntFunction<String[]> fn = configHandler;

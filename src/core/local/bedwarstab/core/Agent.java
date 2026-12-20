@@ -96,6 +96,7 @@ public final class Agent {
             Bridge.configHandler = gameConfig::action;
             Bridge.backgroundHandler = gameConfig::background;
             Bridge.chatHandler = gameConfig::chat;
+            Bridge.alertHandler = gameConfig::alert;
             Bridge.tickHandler = autoWho::tick;
             Bridge.nametagHandler = Agent::nametag;
             try {
@@ -200,7 +201,7 @@ public final class Agent {
         if (gameLoop != null) { gameLoop.close(); gameLoop = null; }
         Bridge.decorator = null;
         Bridge.tableHandler = null;
-        Bridge.chatHandler = null; Bridge.configHandler = null;
+        Bridge.chatHandler = null; Bridge.configHandler = null; Bridge.alertHandler = null;
         Bridge.backgroundHandler = null;
         Bridge.tickHandler = null;
         Bridge.nametagHandler = null;

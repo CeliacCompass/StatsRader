@@ -75,12 +75,13 @@ public class AutoWhoAlertTest {
             tickFor(who, mc, stats, 700);
             check(messages(mc).size() == 4, "stats and nick alerts are each announced only once in a round");
             check(sentHistory(mc).isEmpty(), "alerts appear in the chat window, never in the arrow-key history: " + sentHistory(mc));
-            // /config buttons: each click steps to the next preset, saves it and applies it at once.
-            check(stats.alertStarsLabel().endsWith("400") && stats.alertFkdrLabel().endsWith("5"), "config shows the default limits");
-            stats.cycleAlertThreshold(true); stats.cycleAlertThreshold(false);
+            // /config fields: a typed valid limit is saved and applies at once; invalid input changes nothing.
+            check(stats.alertStarsText().equals("400") && stats.alertFkdrText().equals("5"), "config shows the default limits");
+            check(!stats.setAlertThreshold(true, "lots") && !stats.setAlertThreshold(false, "1.234"), "invalid typed limits are rejected");
+            check(stats.setAlertThreshold(true, " 500 ") && stats.setAlertThreshold(false, "6,0"), "typed limits are accepted");
             Properties saved = DisplaySettings.read(root);
-            check("500".equals(saved.getProperty("alertStars")) && "6".equals(saved.getProperty("alertFkdr")), "stepped limits are saved: " + saved.getProperty("alertStars") + "/" + saved.getProperty("alertFkdr"));
-            check(stats.alertStarsLabel().endsWith("500") && stats.alertFkdrLabel().endsWith("6"), "stepped limits are shown at once");
+            check("500".equals(saved.getProperty("alertStars")) && "6".equals(saved.getProperty("alertFkdr")), "typed limits are saved: " + saved.getProperty("alertStars") + "/" + saved.getProperty("alertFkdr"));
+            check(stats.alertStarsText().equals("500") && stats.alertFkdrText().equals("6"), "typed limits are shown at once");
             check(stats.alertStats(STARS).stars == 450 && !stats.alertStats(STARS).qualifies(), "450 stars no longer alerts above a 500 limit");
             check(saved.getProperty("hypixelKey").equals("test-only"), "stepping a limit keeps the other settings");
             who.close();
@@ -104,9 +105,8 @@ public class AutoWhoAlertTest {
     private static void thresholdChecks() {
         check(StatsService.teamColor("red", "§l§9B ").equals("§9") && StatsService.teamColor("Yellow", "").equals("§e")
             && StatsService.teamColor("", "§lX").equals("§f"), "team colour: last prefix colour, else the team name, else white");
-        check(StatsService.nextStep(StatsService.ALERT_STAR_STEPS, 400) == 500 && StatsService.nextStep(StatsService.ALERT_STAR_STEPS, 1500) == 100
-            && StatsService.nextStep(StatsService.ALERT_STAR_STEPS, 450) == 500, "star presets step up and wrap around");
-        check(StatsService.nextStep(StatsService.ALERT_FKDR_STEPS, 1000) == 100 && StatsService.nextStep(StatsService.ALERT_FKDR_STEPS, 350) == 400, "FKDR presets step up and wrap around");
+        check(StatsService.parseAlertStars("abc") == -1 && StatsService.parseAlertStars("12") == 12
+            && StatsService.parseAlertFkdr("x") == -1 && StatsService.parseAlertFkdr("2.5") == 250, "strict parsing reports invalid input as -1");
         check(StatsService.formatFkdr(500).equals("5") && StatsService.formatFkdr(350).equals("3.5") && StatsService.formatFkdr(225).equals("2.25"), "FKDR limits are shown without trailing zeros");
         check(StatsService.alertStars("250") == 250 && StatsService.alertStars(" 0 ") == 0, "star threshold accepts whole numbers");
         check(StatsService.alertStars(null) == 400 && StatsService.alertStars("abc") == 400 && StatsService.alertStars("-5") == 400

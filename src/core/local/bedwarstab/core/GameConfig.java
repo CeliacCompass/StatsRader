@@ -58,14 +58,6 @@ final class GameConfig {
                 message = "§cSaving failed – selection unchanged";
                 Agent.log("Config save failed: " + e.getClass().getSimpleName());
             }
-        } else if (id == Category.values().length + 1 || id == Category.values().length + 2) {
-            try {
-                service.cycleAlertThreshold(id == Category.values().length + 1);
-                message = "§aLobby alert limit saved";
-            } catch (java.io.IOException e) {
-                message = "§cSaving failed – alert limit unchanged";
-                Agent.log("Alert limit save failed: " + e.getClass().getSimpleName());
-            }
         } else if (id == Category.values().length) {
             boolean next = !showNametagStats;
             try {
@@ -77,13 +69,30 @@ final class GameConfig {
                 Agent.log("Nametag setting save failed: " + e.getClass().getSimpleName());
             }
         }
-        String[] labels = new String[Category.values().length + 4];
+        String[] labels = new String[Category.values().length + 2];
         for (Category category : Category.values()) labels[category.ordinal()] = category.label + ": " +
             (service.displaySettings().enabled(category) ? "§aON" : "§cOFF");
         labels[Category.values().length] = "Nametag stats: " + (showNametagStats ? "§aON" : "§cOFF");
-        labels[Category.values().length + 1] = service.alertStarsLabel();
-        labels[Category.values().length + 2] = service.alertFkdrLabel();
         labels[labels.length - 1] = message; return labels;
+    }
+    /**
+     * Typed lobby alert limit from /config: which 0 = stars, 1 = FKDR. Null input only reads. Returns the limit
+     * now in effect; the result of a change shows in the menu's status line.
+     */
+    synchronized String alert(int which, String input) {
+        boolean stars = which == 0;
+        if (input != null) {
+            String current = stars ? service.alertStarsText() : service.alertFkdrText();
+            try {
+                if (input.trim().equals(current)) { /* unchanged: keep the status line */ }
+                else if (service.setAlertThreshold(stars, input)) message = "§aLobby alert limit saved";
+                else message = stars ? "§cStars: a whole number from 0 to 100000" : "§cFKDR: a number from 0 to 1000, e.g. 3.5";
+            } catch (java.io.IOException e) {
+                message = "§cSaving failed – alert limit unchanged";
+                Agent.log("Alert limit save failed: " + e.getClass().getSimpleName());
+            }
+        }
+        return stars ? service.alertStarsText() : service.alertFkdrText();
     }
     boolean nametagEnabled() { return showNametagStats; }
     synchronized int background(int action) {

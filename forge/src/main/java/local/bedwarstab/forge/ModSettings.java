@@ -39,22 +39,29 @@ final class ModSettings {
             DisplaySettings next = stats.displaySettings().toggle(categories[id]);
             try { next.save(root); stats.applyDisplaySettings(next); message = "§aSaved – Tab display updated"; }
             catch (IOException e) { message = "§cSaving failed – selection unchanged"; }
-        } else if (id == categories.length + 1 || id == categories.length + 2) {
-            try { stats.cycleAlertThreshold(id == categories.length + 1); message = "§aLobby alert limit saved"; }
-            catch (IOException e) { message = "§cSaving failed – alert limit unchanged"; }
         } else if (id == categories.length) {
             boolean next = !nametagStats;
             try { DisplaySettings.update(root, p -> p.setProperty("showNametagStats", Boolean.toString(next))); nametagStats = next; message = "§aNametag stats saved"; }
             catch (IOException e) { message = "§cSaving failed – nametag setting unchanged"; }
         }
-        String[] labels = new String[categories.length + 4];
+        String[] labels = new String[categories.length + 2];
         for (Category category : categories)
             labels[category.ordinal()] = category.label + ": " + (stats.displaySettings().enabled(category) ? "§aON" : "§cOFF");
         labels[categories.length] = "Nametag stats: " + (nametagStats ? "§aON" : "§cOFF");
-        labels[categories.length + 1] = stats.alertStarsLabel();
-        labels[categories.length + 2] = stats.alertFkdrLabel();
         labels[labels.length - 1] = message;
         return labels;
+    }
+
+    /** Typed lobby alert limit (which 0 = stars, 1 = FKDR); null only reads. Returns the limit now in effect. */
+    synchronized String alert(int which, String input) {
+        boolean stars = which == 0;
+        if (input != null && !input.trim().equals(stats.alertText(stars))) {
+            try {
+                if (stats.setAlertThreshold(stars, input)) message = "§aLobby alert limit saved";
+                else message = stars ? "§cStars: a whole number from 0 to 100000" : "§cFKDR: a number from 0 to 1000, e.g. 3.5";
+            } catch (IOException e) { message = "§cSaving failed – alert limit unchanged"; }
+        }
+        return stats.alertText(stars);
     }
 
     /** Live preview while dragging; saved once on release. */

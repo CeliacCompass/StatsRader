@@ -24,12 +24,40 @@ public class IntegrationTest {
         chat.submit(" /CoNfIg ", 28);
         axu menu = ave.A().m;
         if (chat.forwarded != 1 || menu == null || !menu.getClass().getName().equals("BedwarsTabConfigScreen")) throw new AssertionError("/config did not open locally");
-        if (menu.d() || menu.buttons().size() != 16) throw new AssertionError("menu buttons/pause behavior: " + menu.buttons().size());
+        if (menu.d() || menu.buttons().size() != 14) throw new AssertionError("menu buttons/pause behavior: " + menu.buttons().size());
+        var fieldArray = menu.getClass().getDeclaredField("alertFields"); fieldArray.setAccessible(true);
         for (int[] resolution : new int[][]{{320,240},{427,240},{854,480}}) {
             menu.l = resolution[0]; menu.m = resolution[1]; menu.b();
             for (avs button : menu.buttons()) if (button.h < 0 || button.i < 0 || button.h + button.width > menu.l || button.i + button.height > menu.m) throw new AssertionError("menu off-screen");
+            for (avw field : (avw[]) fieldArray.get(menu)) {
+                if (field.x < 0 || field.y < 0 || field.x + field.width > menu.l || field.y + field.height > menu.m) throw new AssertionError("alert field off-screen");
+                for (avs button : menu.buttons()) if (field.x < button.h + button.width && button.h < field.x + field.width && field.y < button.i + button.height && button.i < field.y + field.height)
+                    throw new AssertionError("alert field overlaps a button at " + resolution[0] + "x" + resolution[1]);
+            }
             menu.a(0, 0, 0f);
         }
+        // Alert limits are typed: click a field, type, Enter saves; letters are ignored, invalid values are not saved.
+        var bridge = Class.forName("local.bedwarstab.bridge.Bridge", false, null).getMethod("alert", int.class, String.class);
+        avw[] fields = (avw[]) fieldArray.get(menu);
+        if (!fields[0].b().equals("400") || !fields[1].b().equals("5")) throw new AssertionError("alert fields show the defaults: " + fields[0].b() + "/" + fields[1].b());
+        menu.press(fields[0].x + 1, fields[0].y + 1);
+        if (!fields[0].m()) throw new AssertionError("click focuses the stars field");
+        for (int i = 0; i < 3; i++) menu.type('\0', 14);
+        for (char c : "3a0x0".toCharArray()) menu.type(c, 0);
+        menu.type('\r', 28);
+        Path settingsFile = Path.of(args[0], "state/settings.properties");
+        if (!bridge.invoke(null, 0, null).equals("300") || !Files.readString(settingsFile).contains("alertStars=300")) throw new AssertionError("typed star limit not saved: " + fields[0].b());
+        menu.press(fields[1].x + 1, fields[1].y + 1); menu.type('\0', 14);
+        for (char c : "3,5".toCharArray()) menu.type(c, 0);
+        menu.press(0, 0); // clicking elsewhere also saves
+        if (!bridge.invoke(null, 1, null).equals("3.5") || !fields[1].b().equals("3.5")) throw new AssertionError("typed FKDR limit not saved: " + fields[1].b());
+        menu.press(fields[0].x + 1, fields[0].y + 1);
+        for (char c : "999".toCharArray()) menu.type(c, 0); // 300999 is above 100000
+        if (fields[0].color != 0xFF5555) throw new AssertionError("invalid limit is not marked red");
+        menu.type('\r', 28);
+        if (!bridge.invoke(null, 0, null).equals("300") || !fields[0].b().equals("300999")) throw new AssertionError("invalid limit was saved or cleared");
+        for (int i = 0; i < 3; i++) menu.type('\0', 14);
+        menu.type('\r', 28);
         var opacity = Class.forName("local.bedwarstab.bridge.Bridge", false, null).getMethod("background", int.class);
         if (!opacity.invoke(null, -1).equals(100)) throw new AssertionError("default background changed");
         avs slider = menu.buttons().stream().filter(b -> b.k == 200).findFirst().orElseThrow();
