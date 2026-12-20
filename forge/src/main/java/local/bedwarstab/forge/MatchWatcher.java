@@ -75,14 +75,16 @@ final class MatchWatcher {
             ModStats.Alert alert = stats.alert(uuid);
             String name = info.getGameProfile().getName();
             if (alert == null) {
-                if ("nick_or_unavailable".equals(stats.alertState(uuid))) {
+                String state = stats.alertState(uuid);
+                if ("npc".equals(state)) { evaluated.add(uuid); continue; }
+                if ("nick_or_unavailable".equals(state)) {
                     evaluated.add(uuid);
-                    print("§e[" + name + "] §7is nicked.");
+                    print(ModStats.CHAT_PREFIX + teamColor(info) + name + " §7is §enicked§7.");
                 }
                 continue; // still loading or a temporary API error: checked again next time
             }
             evaluated.add(uuid);
-            if (alert.qualifies) print("§b[" + name + "] §f" + alert.fkdr + "/" + alert.stars + " §7[" + team(info) + "]");
+            if (alert.qualifies) print(ModStats.CHAT_PREFIX + teamColor(info) + name + " " + alert.text);
         }
     }
 
@@ -90,18 +92,11 @@ final class MatchWatcher {
         if (mc.thePlayer != null) mc.thePlayer.addChatMessage(new ChatComponentText(message));
     }
 
-    /** Team colour from the team name or prefix, like the Badlion version. */
-    private static String team(NetworkPlayerInfo info) {
+    /** The player's name colour in the Tab list. */
+    private static String teamColor(NetworkPlayerInfo info) {
         ScorePlayerTeam team = info.getPlayerTeam();
-        if (team == null) return "?";
-        String registered = team.getRegisteredName().toLowerCase(Locale.ROOT), prefix = team.getColorPrefix().toLowerCase(Locale.ROOT);
-        String[] colors = {"red", "blue", "green", "yellow", "aqua", "white", "pink", "gray"};
-        String[] codes = {"§c", "§9", "§a", "§e", "§b", "§f", "§d", "§7"};
-        for (String color : colors) if (registered.contains(color) || prefix.contains(color)) return capitalize(color);
-        for (int i = 0; i < codes.length; i++) if (prefix.contains(codes[i])) return capitalize(colors[i]);
-        return team.getRegisteredName().trim().isEmpty() ? "?" : team.getRegisteredName();
+        return team == null ? "§f" : ModStats.teamColor(team.getRegisteredName(), team.getColorPrefix());
     }
-    private static String capitalize(String value) { return Character.toUpperCase(value.charAt(0)) + value.substring(1); }
 
     private void clear() { alertWorld = null; roundActive = false; evaluated.clear(); }
 }

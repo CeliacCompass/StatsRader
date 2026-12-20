@@ -39,15 +39,20 @@ final class ModSettings {
             DisplaySettings next = stats.displaySettings().toggle(categories[id]);
             try { next.save(root); stats.applyDisplaySettings(next); message = "§aSaved – Tab display updated"; }
             catch (IOException e) { message = "§cSaving failed – selection unchanged"; }
+        } else if (id == categories.length + 1 || id == categories.length + 2) {
+            try { stats.cycleAlertThreshold(id == categories.length + 1); message = "§aLobby alert limit saved"; }
+            catch (IOException e) { message = "§cSaving failed – alert limit unchanged"; }
         } else if (id == categories.length) {
             boolean next = !nametagStats;
             try { DisplaySettings.update(root, p -> p.setProperty("showNametagStats", Boolean.toString(next))); nametagStats = next; message = "§aNametag stats saved"; }
             catch (IOException e) { message = "§cSaving failed – nametag setting unchanged"; }
         }
-        String[] labels = new String[categories.length + 2];
+        String[] labels = new String[categories.length + 4];
         for (Category category : categories)
             labels[category.ordinal()] = category.label + ": " + (stats.displaySettings().enabled(category) ? "§aON" : "§cOFF");
         labels[categories.length] = "Nametag stats: " + (nametagStats ? "§aON" : "§cOFF");
+        labels[categories.length + 1] = stats.alertStarsLabel();
+        labels[categories.length + 2] = stats.alertFkdrLabel();
         labels[labels.length - 1] = message;
         return labels;
     }

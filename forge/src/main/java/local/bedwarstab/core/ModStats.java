@@ -31,18 +31,28 @@ public final class ModStats implements AutoCloseable {
     /** Null while loading or when the player has no profile; see {@link #alertState}. */
     public Alert alert(UUID uuid) {
         StatsService.AlertStats stats = service.alertStats(uuid);
-        return stats == null ? null : new Alert(stats.stars(), stats.fkdr(), stats.qualifies());
+        return stats == null ? null : new Alert(stats.stars(), stats.fkdr(), stats.coloredText(), stats.qualifies());
     }
-    /** "pending", "nick_or_unavailable" or an error state. */
+    /** "pending", "npc", "nick_or_unavailable" or an error state. */
     public String alertState(UUID uuid) { return service.alertState(uuid); }
+    /** Lobby alert limits for /config: labels, and a click steps to the next preset and saves it. */
+    public String alertStarsLabel() { return service.alertStarsLabel(); }
+    public String alertFkdrLabel() { return service.alertFkdrLabel(); }
+    public void cycleAlertThreshold(boolean stars) throws IOException { service.cycleAlertThreshold(stars); }
 
     public static String prestige(long stars) { return Prestige.format(stars); }
+    /** "[StatsRader] " in front of every chat line of the mod. */
+    public static final String CHAT_PREFIX = StatsService.CHAT_PREFIX;
+    /** A player's Tab name colour from the team's registered name and prefix. */
+    public static String teamColor(String registeredName, String prefix) { return StatsService.teamColor(registeredName, prefix); }
 
     @Override public void close() { service.close(); }
 
     public static final class Alert {
         public final long stars; public final String fkdr; public final boolean qualifies;
-        Alert(long stars, String fkdr, boolean qualifies) { this.stars = stars; this.fkdr = fkdr; this.qualifies = qualifies; }
+        /** FKDR and stars in the Tab list's colours, ready for the chat line. */
+        public final String text;
+        Alert(long stars, String fkdr, String text, boolean qualifies) { this.stars = stars; this.fkdr = fkdr; this.text = text; this.qualifies = qualifies; }
     }
 
     /** Detects the start of a Bed Wars round from the sidebar, exactly like the Badlion version. */

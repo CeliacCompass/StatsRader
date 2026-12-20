@@ -126,11 +126,12 @@ final class AutoWho implements AutoCloseable {
             if (values == null) {
                 String state = stats.alertState(uuid);
                 if (state.equals("pending")) pending++;
+                else if (state.equals("npc")) evaluated.add(uuid);
                 else if (state.equals("nick_or_unavailable")) {
                     evaluated.add(uuid);
                     nickedPlayers++;
                     String name = String.valueOf(profileName.invoke(gameProfile));
-                    print(minecraft, "§e[" + name + "] §7is nicked.");
+                    print(minecraft, StatsService.CHAT_PREFIX + teamColor(info) + name + " §7is §enicked§7.");
                     messagesSent++;
                     roundMessageSent = true;
                     Agent.log("Lobby nick alert message displayed (player details omitted)");
@@ -143,7 +144,7 @@ final class AutoWho implements AutoCloseable {
             if (!values.qualifies()) continue;
             matches++;
             String name = String.valueOf(profileName.invoke(gameProfile));
-            String message = "§b[" + name + "] §f" + values.fkdr() + "/" + values.stars() + " §7[" + teamLabel(info) + "]";
+            String message = StatsService.CHAT_PREFIX + teamColor(info) + name + " " + values.coloredText();
             print(minecraft, message);
             messagesSent++;
             roundMessageSent = true;
@@ -160,23 +161,12 @@ final class AutoWho implements AutoCloseable {
     private void print(Object minecraft, String message) throws ReflectiveOperationException {
         printChat.invoke(localChat.invoke(hud.get(minecraft)), chatText.newInstance(message));
     }
-    private String teamLabel(Object info) throws ReflectiveOperationException {
+    /** The player's name colour in the Tab list (team prefix colour). */
+    private String teamColor(Object info) throws ReflectiveOperationException {
         Object team = infoTeam.invoke(info);
-        if (team == null) return "?";
-        String registered = String.valueOf(teamName.invoke(team));
-        String prefix = String.valueOf(teamPrefix.invoke(team));
-        String[] colors = {"red", "blue", "green", "yellow", "aqua", "white", "pink", "gray"};
-        for (String color : colors) {
-            if (registered.toLowerCase(Locale.ROOT).contains(color)) return titleCase(color);
-            if (prefix.toLowerCase(Locale.ROOT).contains(color)) return titleCase(color);
-        }
-        for (int i = 0; i < colors.length; i++) {
-            String code = switch (i) { case 0 -> "§c"; case 1 -> "§9"; case 2 -> "§a"; case 3 -> "§e"; case 4 -> "§b"; case 5 -> "§f"; case 6 -> "§d"; default -> "§7"; };
-            if (prefix.toLowerCase(Locale.ROOT).contains(code)) return titleCase(colors[i]);
-        }
-        return registered.isBlank() ? "?" : registered;
+        if (team == null) return "§f";
+        return StatsService.teamColor(String.valueOf(teamName.invoke(team)), String.valueOf(teamPrefix.invoke(team)));
     }
-    private static String titleCase(String value) { return Character.toUpperCase(value.charAt(0)) + value.substring(1); }
     private void clearAlerts() { alertWorld = null; alertRoundActive = false; evaluated.clear(); requested.clear(); }
     synchronized Properties diagnostics() {
         Properties p = new Properties();

@@ -13,10 +13,12 @@ public final class BedwarsTabConfigScreen extends axu {
         int left = (l - width) / 2;
         String[] labels = Bridge.config(-1);
         int rows = (labels.length - 1 + 1) / 2;
-        top = Math.max(24, (m - (rows * 22 + 80)) / 2);
+        // On very small screens (GUI height 240) the rows move 1 px closer and the menu starts higher, so Done stays visible.
+        int step = m >= rows * 22 + 96 ? 22 : 21;
+        top = Math.max(step == 22 ? 24 : 22, (m - (rows * step + 80)) / 2);
         for (int index = 0; index < labels.length - 1; index++)
-            n.add(new avs(index, left + (index % 2) * (column + 8), top + (index / 2) * 22, column, 20, labels[index]));
-        int sliderY = top + rows * 22 + 4;
+            n.add(new avs(index, left + (index % 2) * (column + 8), top + (index / 2) * step, column, 20, labels[index]));
+        int sliderY = top + rows * step + 4;
         opacitySlider = new BedwarsTabOpacitySlider(left, sliderY, width); n.add(opacitySlider);
         footerY = sliderY + 32;
         n.add(new avs(100, l / 2 - 80, sliderY + 46, 160, 20, "Done"));

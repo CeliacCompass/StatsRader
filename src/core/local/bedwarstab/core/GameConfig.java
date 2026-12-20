@@ -58,6 +58,14 @@ final class GameConfig {
                 message = "§cSaving failed – selection unchanged";
                 Agent.log("Config save failed: " + e.getClass().getSimpleName());
             }
+        } else if (id == Category.values().length + 1 || id == Category.values().length + 2) {
+            try {
+                service.cycleAlertThreshold(id == Category.values().length + 1);
+                message = "§aLobby alert limit saved";
+            } catch (java.io.IOException e) {
+                message = "§cSaving failed – alert limit unchanged";
+                Agent.log("Alert limit save failed: " + e.getClass().getSimpleName());
+            }
         } else if (id == Category.values().length) {
             boolean next = !showNametagStats;
             try {
@@ -69,10 +77,12 @@ final class GameConfig {
                 Agent.log("Nametag setting save failed: " + e.getClass().getSimpleName());
             }
         }
-        String[] labels = new String[Category.values().length + 2];
+        String[] labels = new String[Category.values().length + 4];
         for (Category category : Category.values()) labels[category.ordinal()] = category.label + ": " +
             (service.displaySettings().enabled(category) ? "§aON" : "§cOFF");
         labels[Category.values().length] = "Nametag stats: " + (showNametagStats ? "§aON" : "§cOFF");
+        labels[Category.values().length + 1] = service.alertStarsLabel();
+        labels[Category.values().length + 2] = service.alertFkdrLabel();
         labels[labels.length - 1] = message; return labels;
     }
     boolean nametagEnabled() { return showNametagStats; }

@@ -41,6 +41,9 @@ public final class StatsService implements AutoCloseable {
     static final class Gate { volatile long until; long nextRequestAt; volatile boolean invalidKey; int remaining = -1; long resetAt; }
     /** Below this many requests left in the provider's window, the rest is spread evenly until the reset. */
     static final int QUOTA_RESERVE = 10;
+    /** Lobby alert thresholds (settings alertStars / alertFkdr); a player must be strictly above one of them. */
+    static final long DEFAULT_ALERT_STARS = 400, DEFAULT_ALERT_FKDR_HUNDREDTHS = 500;
+    private volatile long alertStars = DEFAULT_ALERT_STARS, alertFkdrHundredths = DEFAULT_ALERT_FKDR_HUNDREDTHS;
     static final class Entry {
         volatile String bw = "§8BW:…", blacklist = " §8U:…";
         ParsedStats stats;
@@ -61,6 +64,7 @@ public final class StatsService implements AutoCloseable {
         hypixelKey = p.getProperty("hypixelKey", "").trim();
         urchinKey = p.getProperty("urchinKey", "").trim();
         mode = validMode(p.getProperty("mode", "overall"));
+        applyAlertThresholds(p);
         display = DisplaySettings.from(p);
         worker = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "BedwarsTab-API"); thread.setDaemon(true); return thread;
@@ -142,11 +146,15 @@ public final class StatsService implements AutoCloseable {
             Entry entry = cache.get(uuid);
             if (entry == null || entry.stats == null || entry.stats.status != null) return null;
             ParsedStats stats = entry.stats;
-            return new AlertStats(stats.stars, stats.finalKills, stats.finalDeaths);
+            return new AlertStats(stats.stars, stats.finalKills, stats.finalDeaths, alertStars, alertFkdrHundredths);
         }
     }
     /** A credential-free status for explaining why a lobby alert has not appeared yet. */
     String alertState(UUID uuid) {
+        // Hypixel gives nicked players a UUID that is not version 4 and NPCs a version-2 UUID. Neither is ever
+        // requested from the API, so without this they would stay "pending" forever and a nick never be reported.
+        if (uuid != null && uuid.version() == 2) return "npc";
+        if (uuid != null && uuid.version() != 4) return "nick_or_unavailable";
         synchronized (cache) {
             Entry entry = cache.get(uuid);
             if (entry == null || entry.statsDue == 0 || entry.queued || entry.pendingRequests > 0) return "pending";
@@ -174,16 +182,25 @@ public final class StatsService implements AutoCloseable {
     }
     /** Java 8 compatible value class (shared with the Forge 1.8.9 mod). */
     static final class AlertStats {
-        final long stars, finalKills, finalDeaths;
-        AlertStats(long stars, long finalKills, long finalDeaths) { this.stars = stars; this.finalKills = finalKills; this.finalDeaths = finalDeaths; }
+        final long stars, finalKills, finalDeaths, starsAbove, fkdrHundredthsAbove;
+        AlertStats(long stars, long finalKills, long finalDeaths) {
+            this(stars, finalKills, finalDeaths, DEFAULT_ALERT_STARS, DEFAULT_ALERT_FKDR_HUNDREDTHS);
+        }
+        AlertStats(long stars, long finalKills, long finalDeaths, long starsAbove, long fkdrHundredthsAbove) {
+            this.stars = stars; this.finalKills = finalKills; this.finalDeaths = finalDeaths;
+            this.starsAbove = starsAbove; this.fkdrHundredthsAbove = fkdrHundredthsAbove;
+        }
         long stars() { return stars; }
         long finalKills() { return finalKills; }
         long finalDeaths() { return finalDeaths; }
         boolean qualifies() {
-            return stars > 400 || java.math.BigInteger.valueOf(finalKills)
-                .compareTo(java.math.BigInteger.valueOf(finalDeaths).multiply(java.math.BigInteger.valueOf(5))) > 0;
+            // finals / deaths > threshold, compared exactly as finals * 100 > deaths * (threshold * 100).
+            return stars > starsAbove || java.math.BigInteger.valueOf(finalKills).multiply(java.math.BigInteger.valueOf(100))
+                .compareTo(java.math.BigInteger.valueOf(finalDeaths).multiply(java.math.BigInteger.valueOf(fkdrHundredthsAbove))) > 0;
         }
         String fkdr() { return ratio(finalKills, finalDeaths); }
+        /** "FKDR/[stars✫]" in exactly the Tab list's colours: FKDR colour steps and the prestige colours. */
+        String coloredText() { return fkdrColor(finalKills, finalDeaths) + fkdr() + "§7/" + Prestige.format(stars); }
     }
     /** Where worker events go: agent.log in the Badlion agent, the Forge log in the mod. Values never include keys. */
     static volatile java.util.function.Consumer<String> logger;
@@ -358,6 +375,7 @@ public final class StatsService implements AutoCloseable {
             String newHypixel = p.getProperty("hypixelKey", "").trim();
             String newUrchin = p.getProperty("urchinKey", "").trim();
             String newMode = validMode(p.getProperty("mode", "overall"));
+            applyAlertThresholds(p); // takes effect with the next alert check, no stats reload needed
             boolean hypixelChanged = !newHypixel.equals(hypixelKey), urchinChanged = !newUrchin.equals(urchinKey);
             boolean modeChanged = !newMode.equals(mode);
             if (!hypixelChanged && !urchinChanged && !modeChanged) return;
@@ -373,6 +391,68 @@ public final class StatsService implements AutoCloseable {
             }
             log("API settings reloaded (values omitted)");
         } catch (IOException | RuntimeException ignored) { /* Retain working credentials if a file read fails. */ }
+    }
+    /** Start of every StatsRader chat line, so it is clear the message is local and comes from StatsRader. */
+    static final String CHAT_PREFIX = "§8[§aStatsRader§8] ";
+    /**
+     * The colour a player's name has in the Tab list: the last colour code of the team prefix, else the colour
+     * named by the team (Hypixel's "Red", "Blue", …), else white.
+     */
+    static String teamColor(String registeredName, String prefix) {
+        String code = null;
+        if (prefix != null) for (int i = 0; i + 1 < prefix.length(); i++)
+            if (prefix.charAt(i) == '§' && "0123456789abcdef".indexOf(Character.toLowerCase(prefix.charAt(i + 1))) >= 0)
+                code = "§" + Character.toLowerCase(prefix.charAt(i + 1));
+        if (code != null) return code;
+        String name = registeredName == null ? "" : registeredName.toLowerCase(Locale.ROOT);
+        String[] colors = {"red", "blue", "green", "yellow", "aqua", "white", "pink", "gray"};
+        String[] codes = {"§c", "§9", "§a", "§e", "§b", "§f", "§d", "§7"};
+        for (int i = 0; i < colors.length; i++) if (name.contains(colors[i])) return codes[i];
+        return "§f";
+    }
+    /** Presets the in-game /config steps through; FKDR in hundredths. */
+    static final long[] ALERT_STAR_STEPS = {100, 200, 300, 400, 500, 750, 1000, 1500};
+    static final long[] ALERT_FKDR_STEPS = {100, 200, 300, 400, 500, 600, 800, 1000};
+    /** The next preset above the current value, back to the first after the last. */
+    static long nextStep(long[] steps, long current) {
+        for (long step : steps) if (step > current) return step;
+        return steps[0];
+    }
+    static String formatFkdr(long hundredths) {
+        return java.math.BigDecimal.valueOf(hundredths, 2).stripTrailingZeros().toPlainString();
+    }
+    String alertStarsLabel() { return "Alert above stars: §e" + alertStars; }
+    String alertFkdrLabel() { return "Alert above FKDR: §e" + formatFkdr(alertFkdrHundredths); }
+    /** /config button: step the star (true) or FKDR (false) limit to the next preset, save it and apply it at once. */
+    void cycleAlertThreshold(boolean stars) throws IOException {
+        if (stars) {
+            final long next = nextStep(ALERT_STAR_STEPS, alertStars);
+            DisplaySettings.update(settingsRoot, p -> p.setProperty("alertStars", Long.toString(next)));
+            alertStars = next;
+        } else {
+            final long next = nextStep(ALERT_FKDR_STEPS, alertFkdrHundredths);
+            DisplaySettings.update(settingsRoot, p -> p.setProperty("alertFkdr", formatFkdr(next)));
+            alertFkdrHundredths = next;
+        }
+    }
+    private void applyAlertThresholds(Properties p) {
+        alertStars = alertStars(p.getProperty("alertStars"));
+        alertFkdrHundredths = alertFkdrHundredths(p.getProperty("alertFkdr"));
+    }
+    /** Whole stars 0–100000; anything else falls back to the default. */
+    static long alertStars(String value) {
+        try {
+            long stars = Long.parseLong(value == null ? "" : value.trim());
+            return stars >= 0 && stars <= 100000 ? stars : DEFAULT_ALERT_STARS;
+        } catch (NumberFormatException e) { return DEFAULT_ALERT_STARS; }
+    }
+    /** FKDR 0–1000 with up to two decimals ("5", "3.5", "2,25"), stored in hundredths; otherwise the default. */
+    static long alertFkdrHundredths(String value) {
+        try {
+            java.math.BigDecimal fkdr = new java.math.BigDecimal(value == null ? "" : value.trim().replace(',', '.'));
+            if (fkdr.signum() < 0 || fkdr.compareTo(java.math.BigDecimal.valueOf(1000)) > 0 || fkdr.scale() > 2) return DEFAULT_ALERT_FKDR_HUNDREDTHS;
+            return fkdr.movePointRight(2).longValueExact();
+        } catch (NumberFormatException | ArithmeticException e) { return DEFAULT_ALERT_FKDR_HUNDREDTHS; }
     }
     static String label(int code) {
         if (code == 401 || code == 403) return "AUTH";

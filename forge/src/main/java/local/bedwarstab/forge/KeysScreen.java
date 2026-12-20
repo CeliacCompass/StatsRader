@@ -42,8 +42,8 @@ final class KeysScreen extends GuiScreen {
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– API keys", width / 2, top, 0xFFFFFF);
-        drawString(fontRendererObj, "Hypixel API key " + state(hasHypixel), hypixel.xPosition, hypixel.yPosition - 11, 0xE6F4EF);
-        drawString(fontRendererObj, "Urchin API key §7(optional) " + state(hasUrchin), urchin.xPosition, urchin.yPosition - 11, 0xE6F4EF);
+        drawString(fontRendererObj, "Hypixel API key " + state(hasHypixel), hypixel.xPosition, hypixel.yPosition - 11, 0xF5F5F5);
+        drawString(fontRendererObj, "Urchin API key §7(optional) " + state(hasUrchin), urchin.xPosition, urchin.yPosition - 11, 0xF5F5F5);
         hypixel.drawTextBox();
         urchin.drawTextBox();
         drawCenteredString(fontRendererObj, status.isEmpty() ? "§7Paste a key (Ctrl+V). Empty field = keep the saved key." : status,

@@ -22,10 +22,12 @@ final class ConfigScreen extends GuiScreen {
         int panel = Math.min(360, width - 20), column = (panel - 8) / 2, left = (width - panel) / 2;
         String[] labels = settings.action(-1);
         int rows = labels.length / 2;
-        top = Math.max(24, (height - (rows * 22 + 80)) / 2);
+        // On very small screens (GUI height 240) the rows move 1 px closer and the menu starts higher, so Done stays visible.
+        int step = height >= rows * 22 + 96 ? 22 : 21;
+        top = Math.max(step == 22 ? 24 : 22, (height - (rows * step + 80)) / 2);
         for (int index = 0; index < labels.length - 1; index++)
-            buttonList.add(new GuiButton(index, left + (index % 2) * (column + 8), top + (index / 2) * 22, column, 20, labels[index]));
-        int sliderY = top + rows * 22 + 4;
+            buttonList.add(new GuiButton(index, left + (index % 2) * (column + 8), top + (index / 2) * step, column, 20, labels[index]));
+        int sliderY = top + rows * step + 4;
         slider = new OpacitySlider(settings, left, sliderY, panel);
         buttonList.add(slider);
         footerY = sliderY + 32;
@@ -84,13 +86,13 @@ final class ConfigScreen extends GuiScreen {
             if (!visible) return;
             if (dragging) update(mouseX);
             int value = settings.background();
-            Gui.drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0xDD0F2A2C);
+            Gui.drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0xDD151515);
             int knob = xPosition + 5 + Math.round((width - 10) * value / 100f);
-            Gui.drawRect(xPosition + 5, yPosition + 20, xPosition + width - 5, yPosition + 23, 0xFF2E5450);
+            Gui.drawRect(xPosition + 5, yPosition + 20, xPosition + width - 5, yPosition + 23, 0xFF3A3A3A);
             Gui.drawRect(xPosition + 5, yPosition + 20, knob, yPosition + 23, 0xFF2CF5A0);
-            Gui.drawRect(knob - 3, yPosition + 17, knob + 3, yPosition + 26, dragging ? 0xFFFFFFFF : 0xFFA6FAD6);
+            Gui.drawRect(knob - 3, yPosition + 17, knob + 3, yPosition + 26, dragging ? 0xFFFFFFFF : 0xFFD4D4D4);
             mc.fontRendererObj.drawStringWithShadow(displayString,
-                xPosition + (width - mc.fontRendererObj.getStringWidth(displayString)) / 2, yPosition + 3, 0xE6F4EF);
+                xPosition + (width - mc.fontRendererObj.getStringWidth(displayString)) / 2, yPosition + 3, 0xF5F5F5);
         }
         @Override public void mouseReleased(int mouseX, int mouseY) {
             if (dragging) update(mouseX);
