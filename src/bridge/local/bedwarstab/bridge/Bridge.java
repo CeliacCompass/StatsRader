@@ -132,6 +132,17 @@ public final class Bridge {
         } catch (Throwable failure) { lastFailure = "alert: " + failure.getClass().getName(); }
         return which == 0 ? "400" : "5";
     }
+    public static volatile IntFunction<String> menuKeyHandler;
+    /** /config menu key button: -1 reads the label, 0 removes the key, 1..255 saves that LWJGL key code. */
+    public static String menuKey(int action) {
+        try {
+            IntFunction<String> fn = menuKeyHandler;
+            if (fn != null) return fn.apply(action);
+        } catch (Throwable failure) { lastFailure = "menuKey: " + failure.getClass().getName(); }
+        return "Menu key: §7none";
+    }
+    /** The menu key's LWJGL code, 0 when none is set; the menu closes with it too. */
+    public static volatile int menuKeyCode;
     public static String[] config(int action) {
         try {
             IntFunction<String[]> fn = configHandler;

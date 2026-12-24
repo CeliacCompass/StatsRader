@@ -9,11 +9,14 @@ import net.minecraft.client.gui.GuiTextField;
 
 /** /config: the same toggles, background slider and immediate saving as the Badlion version. */
 final class ConfigScreen extends GuiScreen {
-    private static final int DONE = 100, KEYS = 101, VALID = 0xE0E0E0, INVALID = 0xFF5555, LABEL = 76;
+    private static final int DONE = 100, KEYS = 101, MENU_KEY = 102, VALID = 0xE0E0E0, INVALID = 0xFF5555, LABEL = 76;
     private static final String[] ALERT_LABELS = {"Alert stars >", "Alert FKDR >"};
     private final ModSettings settings;
     private final GuiTextField[] alertFields = new GuiTextField[2];
     private int top, footerY, alertY, left, column;
+    private static final String CHOOSING = "Menu key: §e> press <", CHOOSING_HINT = "§ePress a key · Backspace removes it · Esc cancels";
+    /** True while the menu key button waits for the next key press. */
+    private boolean choosingKey;
     private OpacitySlider slider;
     private String footer = "";
 
@@ -45,15 +48,18 @@ final class ConfigScreen extends GuiScreen {
         slider = new OpacitySlider(settings, left, sliderY, panel);
         buttonList.add(slider);
         footerY = sliderY + 32;
-        buttonList.add(new GuiButton(KEYS, width / 2 - 152, sliderY + 46, 150, 20, "API keys …"));
-        buttonList.add(new GuiButton(DONE, width / 2 + 2, sliderY + 46, 150, 20, "Done"));
+        // Last row: API keys, the key that opens this menu in game, and Done.
+        int third = (panel - 8) / 3;
+        buttonList.add(new GuiButton(KEYS, left, sliderY + 46, third, 20, "API keys …"));
+        buttonList.add(new GuiButton(MENU_KEY, left + third + 4, sliderY + 46, panel - 2 * third - 8, 20, choosingKey ? CHOOSING : settings.menuKey(-1)));
+        buttonList.add(new GuiButton(DONE, left + panel - third, sliderY + 46, third, 20, "Done"));
         footer = labels[labels.length - 1];
     }
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– Settings", width / 2, top - 20, 0xFFFFFF);
-        drawCenteredString(fontRendererObj, footer, width / 2, footerY, 0xAAAAAA);
+        drawCenteredString(fontRendererObj, choosingKey ? CHOOSING_HINT : footer, width / 2, footerY, 0xAAAAAA);
         for (int which = 0; which < 2; which++)
             drawCenteredString(fontRendererObj, ALERT_LABELS[which], left + which * (column + 8) + LABEL / 2, alertY + 6, 0xE0E0E0);
         super.drawScreen(mouseX, mouseY, partialTicks);
@@ -64,12 +70,14 @@ final class ConfigScreen extends GuiScreen {
         if (button.id == OpacitySlider.ID) return;
         if (button.id == DONE) { commitAll(); mc.displayGuiScreen(null); return; }
         if (button.id == KEYS) { mc.displayGuiScreen(new KeysScreen(this, settings)); return; }
+        if (button.id == MENU_KEY) { commitAll(); choosingKey = true; button.displayString = CHOOSING; return; }
         String[] labels = settings.action(button.id);
         for (GuiButton item : buttonList) if (item.id >= 0 && item.id < labels.length - 1) item.displayString = labels[item.id];
         footer = labels[labels.length - 1];
     }
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
+        if (choosingKey) { choosingKey = false; menuKeyLabel(); } // a click cancels choosing (the key button starts it again)
         super.mouseClicked(mouseX, mouseY, button);
         for (int which = 0; which < 2; which++) {
             GuiTextField field = alertFields[which];
@@ -81,9 +89,20 @@ final class ConfigScreen extends GuiScreen {
     }
 
     @Override protected void keyTyped(char character, int key) throws IOException {
+        if (choosingKey) {
+            // Esc cancels, Backspace or Delete removes the key, any other key becomes the menu key.
+            if (key == 14 || key == 211) settings.menuKey(0);
+            else if (key > 1 && key <= 255) settings.menuKey(key);
+            else if (key != 1) return; // keys without a code (some layouts) are ignored
+            choosingKey = false; menuKeyLabel();
+            String[] labels = settings.action(-1); footer = labels[labels.length - 1]; return;
+        }
         if (key == 1) { commitAll(); mc.displayGuiScreen(null); return; }
         int focused = alertFields[0] != null && alertFields[0].isFocused() ? 0 : alertFields[1] != null && alertFields[1].isFocused() ? 1 : -1;
-        if (focused < 0) return;
+        if (focused < 0) {
+            if (key != 0 && key == settings.menuKeyCode()) { commitAll(); mc.displayGuiScreen(null); } // the menu key also closes the menu
+            return;
+        }
         if (key == 28 || key == 156) { commit(focused); alertFields[focused].setFocused(false); return; }
         if (key == 15) { commit(focused); alertFields[focused].setFocused(false); alertFields[1 - focused].setFocused(true); return; }
         // Only digits, a decimal point or comma, and editing keys; letters never reach the field.
@@ -109,6 +128,7 @@ final class ConfigScreen extends GuiScreen {
         color(which);
     }
     private void commitAll() { commit(0); commit(1); }
+    private void menuKeyLabel() { for (GuiButton item : buttonList) if (item.id == MENU_KEY) item.displayString = settings.menuKey(-1); }
 
     @Override public boolean doesGuiPauseGame() { return false; }
 

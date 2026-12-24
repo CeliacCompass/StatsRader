@@ -9,6 +9,10 @@ import local.bedwarstab.bridge.Bridge;
 public final class BedwarsTabConfigScreen extends axu {
     private static final int VALID = 0xE0E0E0, INVALID = 0xFF5555, LABEL = 76;
     private static final String[] ALERT_LABELS = {"Alert stars >", "Alert FKDR >"};
+    private static final int MENU_KEY = 101;
+    private static final String CHOOSING = "Menu key: §e> press a key <", CHOOSING_HINT = "§ePress a key · Backspace removes it · Esc cancels";
+    /** True while the menu key button waits for the next key press. */
+    private boolean choosingKey;
     private int top;
     private int footerY;
     private int alertY;
@@ -43,13 +47,15 @@ public final class BedwarsTabConfigScreen extends axu {
         int sliderY = top + rows * step + 4;
         opacitySlider = new BedwarsTabOpacitySlider(left, sliderY, width); n.add(opacitySlider);
         footerY = sliderY + 32;
-        n.add(new avs(100, l / 2 - 80, sliderY + 46, 160, 20, "Done"));
+        // Last row: the key that opens this menu in game, and Done.
+        n.add(new avs(MENU_KEY, left, sliderY + 46, column, 20, choosingKey ? CHOOSING : Bridge.menuKey(-1)));
+        n.add(new avs(100, left + column + 8, sliderY + 46, column, 20, "Done"));
         footer = labels[labels.length - 1];
     }
     public void a(int mouseX, int mouseY, float partialTicks) {
         c();
         a(q, "§a§lSTATSRADER §f– Settings", l / 2, top - 20, 0xFFFFFF);
-        String[] current = Bridge.config(-1); footer = current[current.length - 1];
+        String[] current = Bridge.config(-1); footer = choosingKey ? CHOOSING_HINT : current[current.length - 1];
         a(q, footer, l / 2, footerY, 0xAAAAAA);
         for (int which = 0; which < 2; which++)
             a(q, ALERT_LABELS[which], left + which * (column + 8) + LABEL / 2, alertY + 6, 0xE0E0E0);
@@ -59,11 +65,14 @@ public final class BedwarsTabConfigScreen extends axu {
     protected void a(avs button) {
         if (button.k == 200) return;
         if (button.k == 100) { commitAll(); j.a((axu) null); return; }
+        if (button.k == MENU_KEY) { commitAll(); choosingKey = true; button.j = CHOOSING; return; }
+        choosingKey = false; menuKeyLabel();
         String[] labels = Bridge.config(button.k);
         for (avs item : n) if (item.k >= 0 && item.k < labels.length - 1) item.j = labels[item.k];
         footer = labels[labels.length - 1];
     }
     protected void a(int mouseX, int mouseY, int button) { // Badlion's GuiScreen declares no IOException here
+        if (choosingKey) { choosingKey = false; menuKeyLabel(); } // a click cancels choosing (the key button starts it again)
         super.a(mouseX, mouseY, button);
         for (int which = 0; which < 2; which++) {
             avw field = alertFields[which];
@@ -74,9 +83,19 @@ public final class BedwarsTabConfigScreen extends axu {
         }
     }
     protected void a(char character, int key) {
+        if (choosingKey) {
+            // Esc cancels, Backspace or Delete removes the key, any other key becomes the menu key.
+            if (key == 14 || key == 211) Bridge.menuKey(0);
+            else if (key > 1 && key <= 255) Bridge.menuKey(key);
+            else if (key != 1) return; // keys without a code (some layouts) are ignored
+            choosingKey = false; menuKeyLabel(); return;
+        }
         if (key == 1) { commitAll(); j.a((axu) null); return; }
         int focused = alertFields[0] != null && alertFields[0].m() ? 0 : alertFields[1] != null && alertFields[1].m() ? 1 : -1;
-        if (focused < 0) return;
+        if (focused < 0) {
+            if (key != 0 && key == Bridge.menuKeyCode) { commitAll(); j.a((axu) null); } // the menu key also closes the menu
+            return;
+        }
         if (key == 28 || key == 156) { commit(focused); alertFields[focused].b(false); return; }
         if (key == 15) { // Tab: save and move to the other field
             commit(focused); alertFields[focused].b(false); alertFields[1 - focused].b(true); return;
@@ -105,6 +124,7 @@ public final class BedwarsTabConfigScreen extends axu {
         color(which);
     }
     private void commitAll() { commit(0); commit(1); }
+    private void menuKeyLabel() { for (avs item : n) if (item.k == MENU_KEY) item.j = Bridge.menuKey(-1); }
     public void e() { for (avw field : alertFields) if (field != null) field.a(); }
     public boolean d() { return false; } // The menu does not pause the game.
     public void m() { commitAll(); if (opacitySlider != null) opacitySlider.commit(); super.m(); }

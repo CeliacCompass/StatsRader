@@ -25,7 +25,7 @@ You only need the installer from Releases. The folders here contain source code,
 - Hypixel prestige colours for stars, from 0 to 10,000+.
 - An extra line with stars and FKDR below every player's nametag; the normal name stays unchanged.
 - Colour tiers for stat values; Urchin tags and server-side HP/score values on the far right.
-- **`/config`** in game for stat columns, background transparency, the separate **Nametag stats** switch and the lobby alert limits, which you type in.
+- **`/config`** in game for stat columns, background transparency, the separate **Nametag stats** switch and the lobby alert limits, which you type in. Set a **Menu key** there to open the settings with one key press.
 - Automatic **`/who`** when a Bedwars round starts, plus `[StatsRader]` chat alerts for strong and nicked players (by default above 400 stars or FKDR 5).
 - Masked API key fields; keys can be changed while you play.
 - **Inject** and **Deactivate** for a prepared game session.

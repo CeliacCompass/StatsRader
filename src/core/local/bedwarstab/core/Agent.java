@@ -97,7 +97,10 @@ public final class Agent {
             Bridge.backgroundHandler = gameConfig::background;
             Bridge.chatHandler = gameConfig::chat;
             Bridge.alertHandler = gameConfig::alert;
-            Bridge.tickHandler = autoWho::tick;
+            // The menu key is checked every tick as well; a failing auto /who never blocks it.
+            AutoWho who = autoWho; GameConfig config = gameConfig;
+            Bridge.tickHandler = minecraft -> { try { who.tick(minecraft); } finally { config.tick(minecraft); } };
+            Bridge.menuKeyHandler = gameConfig::menuKey;
             Bridge.nametagHandler = Agent::nametag;
             try {
                 worldNameTags = new WorldNameTags(gameLoader);
@@ -204,6 +207,7 @@ public final class Agent {
         Bridge.chatHandler = null; Bridge.configHandler = null; Bridge.alertHandler = null;
         Bridge.backgroundHandler = null;
         Bridge.tickHandler = null;
+        Bridge.menuKeyHandler = null; Bridge.menuKeyCode = 0;
         Bridge.nametagHandler = null;
         Bridge.worldNametagHandler = null;
         worldNameTags = null;

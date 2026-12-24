@@ -13,6 +13,14 @@ public final class DisplaySettings {
         try { return Math.max(0, Math.min(100, Integer.parseInt(settings.getProperty(BACKGROUND_OPACITY, "100")))); }
         catch (NumberFormatException e) { return 100; }
     }
+    /** LWJGL key code that opens /config in game; missing or 0 means no key. Shared by the Badlion and Forge mods. */
+    public static final String MENU_KEY = "menuKey";
+    public static int menuKey(Properties settings) {
+        try {
+            int code = Integer.parseInt(settings.getProperty(MENU_KEY, "0").trim());
+            return code > 1 && code <= 255 ? code : 0; // 1 is Escape, which always closes menus
+        } catch (NumberFormatException e) { return 0; }
+    }
     public enum Category {
         STARS("showStars", "Stars", true), FKDR("showFkdr", "FKDR", true),
         WINS("showWins", "Wins", true), WLR("showWlr", "WLR", false),

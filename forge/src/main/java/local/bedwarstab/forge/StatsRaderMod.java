@@ -10,7 +10,9 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.lwjgl.input.Keyboard;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -19,7 +21,7 @@ import org.apache.logging.log4j.Logger;
     clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public final class StatsRaderMod {
     public static final String ID = "statsrader";
-    public static final String VERSION = "0.4.3";
+    public static final String VERSION = "0.4.4";
     static final Logger LOG = LogManager.getLogger("StatsRader");
     private ModSettings settings;
     private volatile boolean openConfig;
@@ -54,6 +56,15 @@ public final class StatsRaderMod {
     private static Path dataRoot() {
         String local = System.getenv("LOCALAPPDATA");
         return local != null && !local.trim().isEmpty() ? DataPaths.directory() : Paths.get(System.getProperty("user.home"), ".statsrader");
+    }
+
+    /** The menu key from /config opens the settings while playing; Forge sends this only when no screen is open. */
+    @SubscribeEvent
+    public void onKey(InputEvent.KeyInputEvent event) {
+        int key = settings == null ? 0 : settings.menuKeyCode();
+        if (key == 0 || !Keyboard.getEventKeyState() || Keyboard.isRepeatEvent() || Keyboard.getEventKey() != key) return;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.currentScreen == null && mc.thePlayer != null) mc.displayGuiScreen(new ConfigScreen(settings));
     }
 
     /** Commands run while the chat is still closing; open the settings one tick later so they stay open. */

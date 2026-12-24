@@ -17,6 +17,7 @@ final class ModSettings {
     private final ModStats stats;
     private volatile boolean nametagStats;
     private volatile int background, savedBackground;
+    private volatile int menuKey;
     private volatile ServerHosts hosts;
     private String message = "§7Changes are applied and saved immediately";
 
@@ -25,6 +26,7 @@ final class ModSettings {
         Properties saved = DisplaySettings.read(root);
         nametagStats = Boolean.parseBoolean(saved.getProperty("showNametagStats", "true"));
         background = savedBackground = DisplaySettings.backgroundOpacity(saved);
+        menuKey = DisplaySettings.menuKey(saved);
         hosts = ServerHosts.from(saved);
     }
 
@@ -65,6 +67,26 @@ final class ModSettings {
     }
 
     /** Live preview while dragging; saved once on release. */
+    /** LWJGL code of the key that opens /config in game; 0 when none is set. */
+    int menuKeyCode() { return menuKey; }
+    /** /config menu key button: -1 reads the label, 0 removes the key, 2..255 saves that LWJGL key code. */
+    synchronized String menuKey(int action) {
+        if (action >= 0 && action <= 255 && action != 1 && action != menuKey) {
+            try {
+                DisplaySettings.update(root, p -> {
+                    if (action == 0) p.remove(DisplaySettings.MENU_KEY); else p.setProperty(DisplaySettings.MENU_KEY, Integer.toString(action));
+                });
+                menuKey = action;
+                message = action == 0 ? "§aMenu key removed" : "§aMenu key saved – press " + keyName(action) + " in game to open this menu";
+            } catch (IOException e) { message = "§cSaving failed – menu key unchanged"; }
+        }
+        return "Menu key: " + (menuKey == 0 ? "§7none" : "§e" + keyName(menuKey));
+    }
+    private static String keyName(int code) {
+        String name = org.lwjgl.input.Keyboard.getKeyName(code);
+        return name == null || name.isEmpty() ? "#" + code : name;
+    }
+
     synchronized void previewBackground(int value) { background = Math.max(0, Math.min(100, value)); }
     synchronized void saveBackground() {
         int next = background;

@@ -14,6 +14,11 @@ final class GameConfig {
     private final Field input;
     private final Method inputText;
     private final Constructor<?> screen;
+    private final Field currentScreen, player;
+    /** LWJGL Keyboard.isKeyDown / getKeyName; null when the game has no LWJGL keyboard (menu key unavailable). */
+    private final Method keyDown, keyName;
+    private volatile int menuKey;
+    private boolean menuKeyWasDown, menuKeyFailed;
     private int backgroundOpacity, savedOpacity;
     private volatile boolean showNametagStats;
     private String message = "§7Changes are applied and saved immediately";
@@ -27,6 +32,15 @@ final class GameConfig {
         input = chat.getDeclaredField("a"); input.setAccessible(true);
         inputText = input.getType().getMethod("b");
         minecraft = mc.getMethod("A"); display = mc.getMethod("a", gui);
+        currentScreen = mc.getField("m"); player = mc.getField("h");
+        menuKey = DisplaySettings.menuKey(DisplaySettings.read(dataRoot));
+        Method down = null, name = null;
+        try {
+            Class<?> keyboard = Class.forName("org.lwjgl.input.Keyboard", false, game);
+            down = keyboard.getMethod("isKeyDown", int.class); name = keyboard.getMethod("getKeyName", int.class);
+        } catch (ReflectiveOperationException | LinkageError e) { Agent.log("Menu key unavailable: " + e.getClass().getSimpleName()); }
+        keyDown = down; keyName = name;
+        local.bedwarstab.bridge.Bridge.menuKeyCode = menuKey;
         screens = new URLClassLoader(new java.net.URL[]{projectRoot.resolve("dist/screens.jar").toUri().toURL()}, game);
         try { screen = Class.forName("BedwarsTabConfigScreen", false, screens).getConstructor(); }
         catch (ReflectiveOperationException | LinkageError e) { screens.close(); throw e; }
@@ -93,6 +107,42 @@ final class GameConfig {
             }
         }
         return stars ? service.alertStarsText() : service.alertFkdrText();
+    }
+    /** /config menu key: -1 reads the button label, 0 removes the key, 1..255 saves that LWJGL key code. */
+    synchronized String menuKey(int action) {
+        if (action >= 0 && action <= 255 && action != 1 && action != menuKey) {
+            try {
+                DisplaySettings.update(dataRoot, p -> {
+                    if (action == 0) p.remove(DisplaySettings.MENU_KEY); else p.setProperty(DisplaySettings.MENU_KEY, Integer.toString(action));
+                });
+                menuKey = action; local.bedwarstab.bridge.Bridge.menuKeyCode = action;
+                menuKeyWasDown = true; // the key that was just chosen must be released before it opens the menu
+                message = action == 0 ? "§aMenu key removed" : "§aMenu key saved – press " + keyName(action) + " in game to open this menu";
+            } catch (java.io.IOException e) {
+                message = "§cSaving failed – menu key unchanged";
+                Agent.log("Menu key save failed: " + e.getClass().getSimpleName());
+            }
+        }
+        return "Menu key: " + (menuKey == 0 ? "§7none" : "§e" + keyName(menuKey));
+    }
+    private String keyName(int code) {
+        try {
+            Object name = keyName == null ? null : keyName.invoke(null, code);
+            if (name instanceof String && !((String) name).isEmpty()) return (String) name;
+        } catch (ReflectiveOperationException | RuntimeException e) { /* fall back to the code */ }
+        return "#" + code;
+    }
+    /** Every game tick: opens /config when the menu key goes down while playing (no other screen or chat open). */
+    void tick(Object mc) {
+        int key = menuKey;
+        if (key == 0 || keyDown == null) { menuKeyWasDown = false; return; }
+        try {
+            boolean down = (Boolean) keyDown.invoke(null, key), pressed = down && !menuKeyWasDown;
+            menuKeyWasDown = down;
+            if (pressed && currentScreen.get(mc) == null && player.get(mc) != null) display.invoke(mc, screen.newInstance());
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            if (!menuKeyFailed) { menuKeyFailed = true; Agent.log("Menu key failed: " + e.getClass().getSimpleName()); }
+        }
     }
     boolean nametagEnabled() { return showNametagStats; }
     synchronized int background(int action) {

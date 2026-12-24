@@ -2,6 +2,43 @@ import java.nio.file.*;
 import local.bedwarstab.Boot;
 
 public class IntegrationTest {
+    /** The menu key button: choose, cancel, remove, and open/close /config with the key while playing. */
+    static void menuKey(awv chat, Path settings) throws Exception {
+        Class<?> bridge = Class.forName("local.bedwarstab.bridge.Bridge", false, null);
+        var tick = bridge.getMethod("tick", Object.class);
+        java.util.function.Supplier<String> label = () -> ave.A().m.buttons().stream().filter(b -> b.k == 101).findFirst().orElseThrow().j;
+        chat.submit("/config", 28); axu menu = ave.A().m;
+        if (!label.get().contains("none")) throw new AssertionError("menu key starts unset: " + label.get());
+        menu.click(101);
+        if (!label.get().contains("press")) throw new AssertionError("menu key button does not wait for a key");
+        menu.key(1);
+        if (ave.A().m != menu || !label.get().contains("none")) throw new AssertionError("Escape must only cancel choosing the key");
+        menu.click(101); menu.key(37);
+        if (!label.get().contains("K") || !Files.readString(settings).contains("menuKey=37")) throw new AssertionError("menu key K not saved: " + label.get());
+        menu.key(37);
+        if (ave.A().m != null) throw new AssertionError("menu key does not close the menu");
+        org.lwjgl.input.Keyboard.down[37] = true; tick.invoke(null, ave.A());
+        if (ave.A().m != null) throw new AssertionError("held key reopened the menu");
+        org.lwjgl.input.Keyboard.down[37] = false; tick.invoke(null, ave.A());
+        org.lwjgl.input.Keyboard.down[37] = true; tick.invoke(null, ave.A());
+        menu = ave.A().m;
+        if (menu == null || !menu.getClass().getName().equals("BedwarsTabConfigScreen")) throw new AssertionError("menu key did not open /config");
+        tick.invoke(null, ave.A());
+        if (ave.A().m != menu) throw new AssertionError("holding the key changed the menu");
+        menu.key(1);
+        awv typing = new awv(); ave.A().a(typing);
+        org.lwjgl.input.Keyboard.down[37] = false; tick.invoke(null, ave.A());
+        org.lwjgl.input.Keyboard.down[37] = true; tick.invoke(null, ave.A());
+        if (ave.A().m != typing) throw new AssertionError("menu key opened /config while the chat was open");
+        ave.A().a((axu) null); org.lwjgl.input.Keyboard.down[37] = false;
+        chat.submit("/config", 28); menu = ave.A().m;
+        menu.click(101); menu.key(14);
+        if (!label.get().contains("none") || Files.readString(settings).contains("menuKey")) throw new AssertionError("Backspace did not remove the menu key");
+        menu.key(1);
+        org.lwjgl.input.Keyboard.down[37] = true; tick.invoke(null, ave.A()); org.lwjgl.input.Keyboard.down[37] = false;
+        if (ave.A().m != null) throw new AssertionError("removed menu key still opens the menu");
+    }
+
     public static void main(String[] args) throws Exception {
         System.setProperty("bedwarstab.dataDir", Path.of(args[0], "state").toString());
         awh tab = new awh(); bdc player = new bdc();
@@ -24,7 +61,7 @@ public class IntegrationTest {
         chat.submit(" /CoNfIg ", 28);
         axu menu = ave.A().m;
         if (chat.forwarded != 1 || menu == null || !menu.getClass().getName().equals("BedwarsTabConfigScreen")) throw new AssertionError("/config did not open locally");
-        if (menu.d() || menu.buttons().size() != 14) throw new AssertionError("menu buttons/pause behavior: " + menu.buttons().size());
+        if (menu.d() || menu.buttons().size() != 15) throw new AssertionError("menu buttons/pause behavior: " + menu.buttons().size());
         var fieldArray = menu.getClass().getDeclaredField("alertFields"); fieldArray.setAccessible(true);
         for (int[] resolution : new int[][]{{320,240},{427,240},{854,480}}) {
             menu.l = resolution[0]; menu.m = resolution[1]; menu.b();
@@ -86,6 +123,7 @@ public class IntegrationTest {
         menu.click(100); if (ave.A().m != null) throw new AssertionError("Done did not close");
         chat.submit("/bwconfig", 156); if (ave.A().m == null || chat.forwarded != 1) throw new AssertionError("alias/numpad Enter");
         ave.A().m.key(1); if (ave.A().m != null) throw new AssertionError("Escape did not close");
+        menuKey(chat, Path.of(args[0], "state/settings.properties"));
         Boot.agentmain("attach|" + args[0], TestAgent.instrumentation);
         if (!opacity.invoke(null, -1).equals(50)) throw new AssertionError("agent reload forgot saved opacity");
         String second = tab.a(player);
