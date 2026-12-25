@@ -49,7 +49,7 @@ Badlion blocks connecting to a game that is already running, and StatsRader does
 
 Settings are stored in `%LOCALAPPDATA%\BedwarsTab\settings.properties`, the in-game part in `%LOCALAPPDATA%\BedwarsTab\app`. Keys are masked in the input fields but stored as plain text in the local settings file. Do not upload or share this file or your logs.
 
-Hypixel keys are used for stats requests to Hypixel. The blacklists you fill in are asked for the tags of the players in your game: [Urchin](https://urchin.gg/docs) and [Xadia](https://xadia.club/docs). You get a key from their Discord bots; the invites are on [urchin.gg](https://urchin.gg/) and [xadia.club](https://xadia.club/). A tag is a provider's marking and not proof of cheating on its own.
+Hypixel keys are used for stats requests to Hypixel. The blacklists you fill in are asked for the tags of the players in your game: [Urchin](https://urchin.gg/docs) and [Xadia](https://xadia.club/docs). To get a key, join the Discord server linked on [urchin.gg](https://urchin.gg/) and type `/dashboard`, or the one linked on [xadia.club](https://xadia.club/) and type `/key generate`. A tag is a provider's marking and not proof of cheating on its own.
 
 ## Status
 
