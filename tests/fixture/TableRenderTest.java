@@ -49,6 +49,14 @@ public class TableRenderTest {
         avp.reset(854, 480); Bridge.backgroundHandler = action -> 0; tab.a(854, new auo(), new auk());
         if (!avp.bounds.isEmpty() || !avp.texts.equals(fullText)) throw new AssertionError("transparent background must remove all panels/lines and retain text");
         Bridge.backgroundHandler = null;
+        // Chosen order: every column, also the name with its head, can be anywhere; hidden ones are ignored.
+        Bridge.columnHandler = (column, step) -> new String[]{"HP", "Blacklist", "Tag", "Wins", "Name", "KDR", "Ping", "FKDR", "BBLR", "WLR"};
+        avp.reset(854, 480); tab.a(854, new auo(), new auk());
+        List<String> shown = avp.texts.stream().filter(t -> List.of("HP", "Blacklist", "Tag", "Wins", "Name", "Ping", "FKDR", "BBLR", "WLR").contains(t.value()))
+            .sorted(Comparator.comparingInt(avp.Text::x)).map(avp.Text::value).toList();
+        if (!shown.equals(List.of("HP", "Blacklist", "Tag", "Wins", "Name", "Ping", "FKDR", "BBLR", "WLR"))) throw new AssertionError("chosen column order not drawn: " + shown);
+        javax.imageio.ImageIO.write(avp.canvas, "png", Path.of(args[0], "tab-order-preview.png").toFile());
+        Bridge.columnHandler = null;
         Bridge.tableHandler = null; int previous = awh.vanillaRenders;
         tab.a(854, new auo(), null);
         if (awh.vanillaRenders != previous + 1) throw new AssertionError("original Tab not used when inactive");

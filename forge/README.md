@@ -8,7 +8,7 @@ StatsRader as a regular Forge mod: Bed Wars stats right inside Minecraft, withou
 - **Nametags:** stars and FKDR as an extra line under other players' names. It follows Minecraft's own visibility rules, so there is no line for invisible players or hidden team names.
 - **Auto `/who`** when a Bed Wars round starts
 - **Chat notice** for strong opponents (by default over 400 stars or FKDR above 5; both limits can be changed in `/config`) and for nicked players
-- **`/config`** with one page each for the Tab columns, blacklists, API keys, lobby alerts and appearance
+- **`/config`** with one page each for the Tab columns and their order, blacklists, API keys, lobby alerts and appearance
 - **Menu key:** choose a key under **Menu key** in `/config`; it then opens (and closes) the settings while you play
 
 ## Installation

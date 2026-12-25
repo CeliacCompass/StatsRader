@@ -8,6 +8,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.LongSupplier;
+import local.bedwarstab.config.ColumnOrder;
 import local.bedwarstab.config.DisplaySettings;
 import local.bedwarstab.config.DisplaySettings.Category;
 
@@ -507,7 +508,20 @@ public final class StatsService implements AutoCloseable {
         }
         return true;
     }
+    // ---------- order of the Tab columns ----------
+    private volatile List<String> columnOrder = ColumnOrder.DEFAULT;
+    /** Header names of the visible columns, left to right. */
+    List<String> visibleColumns() { return ColumnOrder.visible(columnOrder, display); }
+    /** step -1 moves the column left, 1 right; a null column restores the original order. False: nothing to change. */
+    boolean moveColumn(String column, int step) throws IOException {
+        List<String> next = column == null ? ColumnOrder.DEFAULT : ColumnOrder.move(columnOrder, visibleColumns(), column, step);
+        if (next.equals(columnOrder)) return false;
+        DisplaySettings.update(settingsRoot, p -> p.setProperty(ColumnOrder.SETTING, ColumnOrder.text(next)));
+        columnOrder = next;
+        return true;
+    }
     private void applyAlertThresholds(Properties p) {
+        columnOrder = ColumnOrder.parse(p.getProperty(ColumnOrder.SETTING));
         alertStars = alertStars(p.getProperty("alertStars"));
         alertFkdrHundredths = alertFkdrHundredths(p.getProperty("alertFkdr"));
     }
@@ -585,7 +599,7 @@ public final class StatsService implements AutoCloseable {
             }
             conn.setConnectTimeout(5000); conn.setReadTimeout(5000); conn.setInstanceFollowRedirects(false);
             if (!header.isEmpty()) conn.setRequestProperty(header, key);
-            conn.setRequestProperty("User-Agent", "StatsRader/0.4.10");
+            conn.setRequestProperty("User-Agent", "StatsRader/0.4.11");
             conn.setRequestProperty("Accept", "application/json");
             int code = conn.getResponseCode();
             String body = "";

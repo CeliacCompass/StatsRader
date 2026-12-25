@@ -171,6 +171,14 @@ final class GameConfig {
         }
         return service.credentialLabel(which);
     }
+    /** Order of the Tab columns: step -1/1 moves a column, 0 only reads, a null column restores the original order. */
+    String[] columns(String column, int step) {
+        if (column == null || step != 0) synchronized (this) {
+            try { if (service.moveColumn(column, step)) message = "§aColumn order saved"; }
+            catch (java.io.IOException e) { message = "§cSaving failed – order unchanged"; Agent.log("Column order save failed: " + e.getClass().getSimpleName()); }
+        }
+        return service.visibleColumns().toArray(new String[0]);
+    }
     boolean nametagEnabled() { return showNametagStats; }
     synchronized int background(int action) {
         if (action >= 0 && action <= 100) backgroundOpacity = action;

@@ -2,6 +2,7 @@ package local.bedwarstab.forge;
 
 import com.google.common.collect.Ordering;
 import java.util.*;
+import local.bedwarstab.config.ColumnOrder;
 import local.bedwarstab.config.DisplaySettings;
 import local.bedwarstab.config.DisplaySettings.Category;
 import local.bedwarstab.core.ModStats;
@@ -66,7 +67,7 @@ final class TabRenderer {
         if (selection.enabled(Category.BLACKLIST)) columns.add(Category.BLACKLIST);
         String[][] table = new String[players.size() + 1][columns.size() + 2];
         table[0][0] = "Tag"; table[0][1] = "Name";
-        for (int i = 0; i < columns.size(); i++) table[0][i + 2] = header(columns.get(i));
+        for (int i = 0; i < columns.size(); i++) table[0][i + 2] = ColumnOrder.header(columns.get(i));
         List<Category> fetch = new ArrayList<Category>();
         if (selection.enabled(Category.STARS)) fetch.add(Category.STARS);
         fetch.addAll(columns);
@@ -81,35 +82,18 @@ final class TabRenderer {
         }
         return table;
     }
-    private static String header(Category category) {
-        switch (category) {
-            case WINS: return "Wins";
-            case FINAL_KILLS: return "Finals";
-            case FINAL_DEATHS: return "F. Deaths";
-            case BEDS_BROKEN: return "Beds";
-            case BEDS_LOST: return "B. Lost";
-            case BLACKLIST: return "Blacklist";
-            default: return category.name();
-        }
-    }
 
     private void render(int screenWidth, int screenHeight, Scoreboard scoreboard, ScoreObjective objective,
                         List<NetworkPlayerInfo> players, String[][] supplied) {
         FontRenderer font = mc.fontRendererObj;
         GuiPlayerTabOverlay vanilla = mc.ingameGUI.getTabList();
         boolean score = objective != null;
-        int last = supplied[0].length - 1;
-        boolean blacklist = "Blacklist".equals(supplied[0][last]);
-        int extra = score ? 2 : 1, insert = blacklist ? last : last + 1;
-        int columns = supplied[0].length + extra;
-        String[][] cells = new String[supplied.length][columns];
-        for (int r = 0; r < cells.length; r++) {
-            System.arraycopy(supplied[r], 0, cells[r], 0, insert);
-            System.arraycopy(supplied[r], insert, cells[r], insert + 1, supplied[r].length - insert);
-        }
-        int scoreColumn = columns - 1, ping = insert;
-        if (score) cells[0][scoreColumn] = "HP";
+        // Ping and HP are added to the supplied columns, then everything is put into the order chosen in /config.
+        int ping = supplied[0].length, scoreColumn = ping + 1, columns = ping + (score ? 2 : 1);
+        String[][] cells = new String[supplied.length][];
+        for (int r = 0; r < cells.length; r++) cells[r] = Arrays.copyOf(supplied[r], columns);
         cells[0][ping] = "Ping";
+        if (score) cells[0][scoreColumn] = "HP";
         for (int r = 1; r < cells.length; r++) {
             NetworkPlayerInfo player = players.get(r - 1);
             boolean spectator = player.getGameType() == WorldSettings.GameType.SPECTATOR;
@@ -117,12 +101,13 @@ final class TabRenderer {
             if (score) cells[r][scoreColumn] = spectator ? "§8—" : "§e" + scoreboard.getValueFromObjective(player.getGameProfile().getName(), objective).getScorePoints();
             cells[r][ping] = player.getResponseTime() < 0 ? "§8?" : "§7" + player.getResponseTime();
         }
+        int name = arrange(cells, settings.columns("", 0));
         int[] widths = new int[columns];
         for (int c = 0; c < columns; c++) {
-            int cap = c == 1 ? 190 : blacklist && c == insert + 1 ? 170 : 86; // the blacklist cell can hold several tags
+            int cap = c == name ? 190 : "Blacklist".equals(cells[0][c]) ? 170 : 86; // the blacklist cell can hold several tags
             for (int r = 0; r < cells.length; r++) {
                 cells[r][c] = fit(font, cells[r][c] == null ? "§8—" : cells[r][c], cap);
-                widths[c] = Math.max(widths[c], font.getStringWidth(cells[r][c]) + (c == 1 ? 11 : 0));
+                widths[c] = Math.max(widths[c], font.getStringWidth(cells[r][c]) + (c == name ? 11 : 0));
             }
             widths[c] += PAD * 2;
         }
@@ -161,13 +146,13 @@ final class TabRenderer {
                 int px = left + panel * (panelWidth + GAP);
                 background(px, tableTop, px + panelWidth, tableTop + ROW, 0xF0181818, strength);
                 background(px, tableTop + ROW - 1, px + panelWidth, tableTop + ROW, 0xFF2CF5A0, strength);
-                drawCells(font, cells[0], widths, px, tableTop + 2, true, null, strength);
+                drawCells(font, cells[0], name, widths, px, tableTop + 2, true, null, strength);
                 for (int row = 0; row < rows; row++) {
                     int index = panel * rows + row;
                     if (index >= players.size()) break;
                     int ry = tableTop + (row + 1) * ROW;
                     background(px, ry, px + panelWidth, ry + ROW, row % 2 == 0 ? 0x90161616 : 0x900E0E0E, strength);
-                    drawCells(font, cells[index + 1], widths, px, ry + 2, false, players.get(index), strength);
+                    drawCells(font, cells[index + 1], name, widths, px, ry + 2, false, players.get(index), strength);
                 }
             }
             y = tableTop + (rows + 1) * ROW + 4;
@@ -177,11 +162,23 @@ final class TabRenderer {
             GlStateManager.popMatrix();
         }
     }
-    private void drawCells(FontRenderer font, String[] cells, int[] widths, int x, int y, boolean header, NetworkPlayerInfo player, int strength) {
+    /** Sorts the columns of every row by the given header names (others stay first); returns the name column. */
+    static int arrange(String[][] cells, String[] order) {
+        final List<String> wanted = Arrays.asList(order), headers = Arrays.asList(cells[0].clone());
+        Integer[] source = new Integer[headers.size()];
+        for (int c = 0; c < source.length; c++) source[c] = c;
+        Arrays.sort(source, Comparator.comparingInt((Integer c) -> wanted.indexOf(headers.get(c))));
+        for (int r = 0; r < cells.length; r++) {
+            String[] row = cells[r].clone();
+            for (int c = 0; c < source.length; c++) cells[r][c] = row[source[c]];
+        }
+        return Arrays.asList(cells[0]).indexOf("Name");
+    }
+    private void drawCells(FontRenderer font, String[] cells, int name, int[] widths, int x, int y, boolean header, NetworkPlayerInfo player, int strength) {
         for (int c = 0; c < cells.length; c++) {
             if (c > 0) background(x, y - 1, x + 1, y + ROW - 2, 0x18FFFFFF, strength);
-            int tx = c == 1 ? x + PAD + 11 : x + widths[c] - PAD - font.getStringWidth(cells[c]);
-            if (c == 1 && player != null) {
+            int tx = c == name ? x + PAD + 11 : x + widths[c] - PAD - font.getStringWidth(cells[c]);
+            if (c == name && player != null) {
                 GlStateManager.color(1f, 1f, 1f, 1f);
                 mc.getTextureManager().bindTexture(player.getLocationSkin());
                 Gui.drawScaledCustomSizeModalRect(x + PAD, y, 8f, 8f, 8, 8, 8, 8, 64f, 64f);

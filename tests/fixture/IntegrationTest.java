@@ -2,6 +2,9 @@ import java.nio.file.*;
 import local.bedwarstab.Boot;
 
 public class IntegrationTest {
+    static String order(axu menu) {
+        return menu.buttons().stream().filter(b -> b.k >= 500).map(b -> b.j.replaceAll("§.", "")).collect(java.util.stream.Collectors.joining(","));
+    }
     static avw[] fields(axu menu) throws Exception {
         var field = menu.getClass().getDeclaredField("fields"); field.setAccessible(true); return (avw[]) field.get(menu);
     }
@@ -66,7 +69,7 @@ public class IntegrationTest {
         if (chat.forwarded != 1 || menu == null || !menu.getClass().getName().equals("BedwarsTabConfigScreen")) throw new AssertionError("/config did not open locally");
         if (menu.d() || menu.buttons().size() != 7) throw new AssertionError("menu buttons/pause behavior: " + menu.buttons().size());
         // Every page: opens, stays on screen without overlaps at all sizes, Back returns to the start page.
-        int[] buttonCount = {7, 13, 5, 2, 2, 4}, fieldCount = {0, 0, 0, 3, 2, 0};
+        int[] buttonCount = {7, 14, 5, 2, 2, 4}, fieldCount = {0, 0, 0, 3, 2, 0};
         for (int page = 0; page < buttonCount.length; page++) {
             if (page > 0) { menu.click(400 + page); menu = ave.A().m; }
             for (int[] resolution : new int[][]{{320,240},{427,240},{854,480}}) {
@@ -84,6 +87,24 @@ public class IntegrationTest {
             }
             if (page > 0) { menu.click(102); menu = ave.A().m; if (menu.buttons().size() != 7) throw new AssertionError("Back does not return to the start page"); }
         }
+        // Column order: select a column, move it with a button and the arrow keys, reset; Back leads to Tab columns.
+        menu.click(401); menu = ave.A().m; menu.click(406); menu = ave.A().m;
+        for (int[] resolution : new int[][]{{320,240},{427,240},{854,480}}) {
+            menu.l = resolution[0]; menu.m = resolution[1]; menu.b(); menu.a(0, 0, 0f);
+            for (avs a : menu.buttons()) for (avs b : menu.buttons()) {
+                if (a.h < 0 || a.i < 0 || a.h + a.width > menu.l || a.i + a.height > menu.m) throw new AssertionError("column order off-screen");
+                if (a != b && new java.awt.Rectangle(a.h, a.i, a.width, a.height).intersects(new java.awt.Rectangle(b.h, b.i, b.width, b.height))) throw new AssertionError("column order overlaps");
+            }
+        }
+        if (!order(menu).equals("Tag,Name,FKDR,BBLR,Wins,Ping,Blacklist,HP")) throw new AssertionError("default column order: " + order(menu));
+        menu.click(110); if (!order(menu).startsWith("Tag,Name")) throw new AssertionError("moved without a selection");
+        menu.click(507); menu.click(110); menu.key(203); menu.key(203);
+        if (!order(menu).equals("Tag,Name,FKDR,BBLR,HP,Wins,Ping,Blacklist") || !Files.readString(Path.of(args[0], "state/settings.properties")).contains("columnOrder=Tag,Name,FKDR,BBLR,WLR,HP,Wins,")) throw new AssertionError("column not moved or saved: " + order(menu));
+        menu.click(500); menu.click(110); menu.key(203);
+        if (!order(menu).startsWith("Tag,Name")) throw new AssertionError("moved past the edge");
+        menu.click(112); if (!order(menu).endsWith("Ping,Blacklist,HP")) throw new AssertionError("reset");
+        menu.click(102); menu = ave.A().m; if (menu.buttons().size() != 14) throw new AssertionError("Back from column order");
+        menu.key(1); menu = ave.A().m;
         // Keys: a paste is saved and hidden at once, an invalid key stays for correcting, "-" removes.
         Path keyFile = Path.of(args[0], "state/settings.properties");
         menu.click(403); menu = ave.A().m;

@@ -38,19 +38,12 @@ public final class BedwarsTabPlayerTabOverlay extends awh {
     private void renderTable(int screenWidth, auo scoreboard, auk objective, List<bdc> players, String[][] supplied) throws ReflectiveOperationException {
         avn font = minecraft.k;
         boolean score = objective != null;
-        int last = supplied[0].length - 1;
-        boolean blacklist = "Blacklist".equals(supplied[0][last]);
-        int extra = score ? 2 : 1, insert = blacklist ? last : last + 1;
-        int columns = supplied[0].length + extra;
-        String[][] cells = new String[supplied.length][columns];
-        for (int r = 0; r < cells.length; r++) {
-            System.arraycopy(supplied[r], 0, cells[r], 0, insert);
-            System.arraycopy(supplied[r], insert, cells[r], insert + 1, supplied[r].length - insert);
-        }
-        int scoreColumn = columns - 1;
-        if (score) cells[0][scoreColumn] = "HP";
-        int ping = insert;
+        // Ping and HP are added to the supplied columns, then everything is put into the order chosen in /config.
+        int ping = supplied[0].length, scoreColumn = ping + 1, columns = ping + (score ? 2 : 1);
+        String[][] cells = new String[supplied.length][];
+        for (int r = 0; r < cells.length; r++) cells[r] = Arrays.copyOf(supplied[r], columns);
         cells[0][ping] = "Ping";
+        if (score) cells[0][scoreColumn] = "HP";
         for (int r = 1; r < cells.length; r++) {
             bdc player = players.get(r - 1);
             cells[r][1] = originalName(player);
@@ -58,13 +51,14 @@ public final class BedwarsTabPlayerTabOverlay extends awh {
             if (score) cells[r][scoreColumn] = player.b() == adp.a.e ? "§8—" : "§e" + scoreboard.c(player.a().getName(), objective).c();
             cells[r][ping] = player.c() < 0 ? "§8?" : "§7" + player.c();
         }
+        int name = arrange(cells, Bridge.columns("", 0));
         int[] widths = new int[columns];
         for (int c = 0; c < columns; c++) {
-            int cap = c == 1 ? 190 : blacklist && c == insert + 1 ? 170 : 86; // the blacklist cell can hold several tags
+            int cap = c == name ? 190 : "Blacklist".equals(cells[0][c]) ? 170 : 86; // the blacklist cell can hold several tags
             for (int r = 0; r < cells.length; r++) {
                 String value = cells[r][c] == null ? "§8—" : cells[r][c];
                 cells[r][c] = fit(font, value, cap);
-                widths[c] = Math.max(widths[c], font.a(cells[r][c]) + (c == 1 ? 11 : 0));
+                widths[c] = Math.max(widths[c], font.a(cells[r][c]) + (c == name ? 11 : 0));
             }
             widths[c] += PAD * 2;
         }
@@ -103,24 +97,36 @@ public final class BedwarsTabPlayerTabOverlay extends awh {
                 int px = left + panel * (panelWidth + GAP);
                 background(px, tableTop, px + panelWidth, tableTop + ROW, 0xF0181818, strength);
                 background(px, tableTop + ROW - 1, px + panelWidth, tableTop + ROW, 0xFF2CF5A0, strength);
-                drawCells(font, cells[0], widths, px, tableTop + 2, true, null, strength);
+                drawCells(font, cells[0], name, widths, px, tableTop + 2, true, null, strength);
                 for (int row = 0; row < rows; row++) {
                     int index = panel * rows + row;
                     if (index >= players.size()) break;
                     int ry = tableTop + (row + 1) * ROW;
                     background(px, ry, px + panelWidth, ry + ROW, row % 2 == 0 ? 0x90161616 : 0x900E0E0E, strength);
-                    drawCells(font, cells[index + 1], widths, px, ry + 2, false, players.get(index), strength);
+                    drawCells(font, cells[index + 1], name, widths, px, ry + 2, false, players.get(index), strength);
                 }
             }
             y = tableTop + (rows + 1) * ROW + 4;
             for (String line : footer) { text(font, line, (totalWidth - font.a(line)) / 2, y, 0xA3A3A3); y += 11; }
         } finally { bfl.c(1f, 1f, 1f, 1f); bfl.F(); }
     }
-    private void drawCells(avn font, String[] cells, int[] widths, int x, int y, boolean header, bdc player, int strength) {
+    /** Sorts the columns of every row by the given header names (others stay first); returns the name column. */
+    static int arrange(String[][] cells, String[] order) {
+        final List<String> wanted = Arrays.asList(order), headers = Arrays.asList(cells[0].clone());
+        Integer[] source = new Integer[headers.size()];
+        for (int c = 0; c < source.length; c++) source[c] = c;
+        Arrays.sort(source, Comparator.comparingInt((Integer c) -> wanted.indexOf(headers.get(c))));
+        for (int r = 0; r < cells.length; r++) {
+            String[] row = cells[r].clone();
+            for (int c = 0; c < source.length; c++) cells[r][c] = row[source[c]];
+        }
+        return Arrays.asList(cells[0]).indexOf("Name");
+    }
+    private void drawCells(avn font, String[] cells, int name, int[] widths, int x, int y, boolean header, bdc player, int strength) {
         for (int c = 0; c < cells.length; c++) {
             if (c > 0) background(x, y - 1, x + 1, y + ROW - 2, 0x18FFFFFF, strength);
-            int tx = c == 1 ? x + PAD + 11 : x + widths[c] - PAD - font.a(cells[c]);
-            if (c == 1 && player != null) {
+            int tx = c == name ? x + PAD + 11 : x + widths[c] - PAD - font.a(cells[c]);
+            if (c == name && player != null) {
                 bfl.c(1f, 1f, 1f, 1f); minecraft.P().a(player.g());
                 avp.a(x + PAD, y, 8f, 8f, 8, 8, 8, 8, 64f, 64f);
                 avp.a(x + PAD, y, 40f, 8f, 8, 8, 8, 8, 64f, 64f);

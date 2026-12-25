@@ -30,7 +30,7 @@ loom {
 // These files must stay Java 8 compatible.
 val sharedSources = tasks.register<Sync>("sharedSources") {
     from("../src/shared") {
-        include("local/bedwarstab/config/DataPaths.java", "local/bedwarstab/config/DisplaySettings.java", "local/bedwarstab/config/ServerHosts.java")
+        include("local/bedwarstab/config/DataPaths.java", "local/bedwarstab/config/DisplaySettings.java", "local/bedwarstab/config/ColumnOrder.java", "local/bedwarstab/config/ServerHosts.java")
     }
     from("../src/core") {
         include("local/bedwarstab/core/StatsService.java", "local/bedwarstab/core/Blacklists.java", "local/bedwarstab/core/Prestige.java", "local/bedwarstab/core/RoundStartTracker.java")

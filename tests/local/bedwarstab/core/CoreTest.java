@@ -103,6 +103,12 @@ public final class CoreTest {
                 check("?".equals(Blacklists.parse(list, malformed).error), "unknown never unlisted: " + list + " " + malformed);
         }
         check("?".equals(Blacklists.parse(Blacklists.Provider.URCHIN, "{\"tags\":[{\"reason\":\"no type\"}]}").error), "Urchin tag without type");
+        List<String> standard = local.bedwarstab.config.ColumnOrder.DEFAULT, custom = local.bedwarstab.config.ColumnOrder.parse("HP,evil,HP, Name,FKDR");
+        check(local.bedwarstab.config.ColumnOrder.parse(null).equals(standard) && local.bedwarstab.config.ColumnOrder.parse("").equals(standard), "default column order");
+        check(custom.size() == standard.size() && new HashSet<>(custom).size() == standard.size() && custom.indexOf("HP") < custom.indexOf("Name") && !custom.contains("evil"), "damaged order repaired: " + custom);
+        List<String> seen = local.bedwarstab.config.ColumnOrder.visible(standard, DisplaySettings.defaults());
+        List<String> moved = local.bedwarstab.config.ColumnOrder.move(standard, seen, "Ping", -1);
+        check(moved.indexOf("Ping") == moved.indexOf("Wins") - 1 && moved.indexOf("Finals") > moved.indexOf("Wins"), "one step passes hidden columns: " + moved);
         StatsService.Gate gate = new StatsService.Gate();
         StatsService.updateGate(gate, new StatsService.Reply(429, "", "", "", "120"));
         check(gate.until > System.currentTimeMillis() + 119000, "Retry-After honored");

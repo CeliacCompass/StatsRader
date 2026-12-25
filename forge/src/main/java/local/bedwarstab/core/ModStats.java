@@ -50,6 +50,10 @@ public final class ModStats implements AutoCloseable {
     public String saveCredential(int which, String input) throws IOException { return service.saveCredential(which, input); }
     public String credentialSaved(int which) { return service.credentialSaved(which); }
 
+    /** Order of the Tab columns, see StatsService. */
+    public List<String> visibleColumns() { return service.visibleColumns(); }
+    public boolean moveColumn(String column, int step) throws IOException { return service.moveColumn(column, step); }
+
     public static String prestige(long stars) { return Prestige.format(stars); }
     /** "[StatsRader] " in front of every chat line of the mod. */
     public static final String CHAT_PREFIX = StatsService.CHAT_PREFIX;

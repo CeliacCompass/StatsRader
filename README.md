@@ -26,7 +26,7 @@ You only need the installer from Releases. The folders here contain source code,
 - An extra line with stars and FKDR below every player's nametag; the normal name stays unchanged.
 - Colour tiers for stat values; blacklist tags and HP on the far right.
 - **Blacklists** in one column: Urchin and Xadia. The letters behind a tag show who reported it, for example `CHEAT UX`; `?` marks unverified reports. Both are optional.
-- **`/config`** in game with one page each for the Tab columns, blacklists, API keys, lobby alerts and appearance. Set a **Menu key** there to open the settings with one key press.
+- **`/config`** in game with one page each for the Tab columns and their order, blacklists, API keys, lobby alerts and appearance. Set a **Menu key** there to open the settings with one key press.
 - Automatic **`/who`** when a Bedwars round starts, plus `[StatsRader]` chat alerts for strong and nicked players (by default above 400 stars or FKDR 5).
 - Masked API key fields; keys can be changed while you play.
 - **Inject** and **Deactivate** for a prepared game session.

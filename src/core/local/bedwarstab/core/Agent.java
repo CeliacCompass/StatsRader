@@ -98,6 +98,7 @@ public final class Agent {
             Bridge.chatHandler = gameConfig::chat;
             Bridge.alertHandler = gameConfig::alert;
             Bridge.credentialHandler = gameConfig::credential;
+            Bridge.columnHandler = gameConfig::columns;
             // The menu key is checked every tick as well; a failing auto /who never blocks it.
             AutoWho who = autoWho; GameConfig config = gameConfig;
             Bridge.tickHandler = minecraft -> { try { who.tick(minecraft); } finally { config.tick(minecraft); } };
@@ -177,11 +178,7 @@ public final class Agent {
         if (selection.enabled(Category.BLACKLIST)) columns.add(Category.BLACKLIST);
         String[][] table = new String[players.length + 1][columns.size() + 2];
         table[0][0] = "Tag"; table[0][1] = "Name";
-        for (int i = 0; i < columns.size(); i++) table[0][i + 2] = switch (columns.get(i)) {
-            case WINS -> "Wins"; case FINAL_KILLS -> "Finals"; case FINAL_DEATHS -> "F. Deaths";
-            case BEDS_BROKEN -> "Beds"; case BEDS_LOST -> "B. Lost"; case BLACKLIST -> "Blacklist";
-            default -> columns.get(i).name();
-        };
+        for (int i = 0; i < columns.size(); i++) table[0][i + 2] = local.bedwarstab.config.ColumnOrder.header(columns.get(i));
         List<Category> fetch = new ArrayList<>();
         if (selection.enabled(Category.STARS)) fetch.add(Category.STARS);
         fetch.addAll(columns);
@@ -205,7 +202,7 @@ public final class Agent {
         if (gameLoop != null) { gameLoop.close(); gameLoop = null; }
         Bridge.decorator = null;
         Bridge.tableHandler = null;
-        Bridge.chatHandler = null; Bridge.configHandler = null; Bridge.alertHandler = null; Bridge.credentialHandler = null;
+        Bridge.chatHandler = null; Bridge.configHandler = null; Bridge.alertHandler = null; Bridge.credentialHandler = null; Bridge.columnHandler = null;
         Bridge.backgroundHandler = null;
         Bridge.tickHandler = null;
         Bridge.menuKeyHandler = null; Bridge.menuKeyCode = 0;

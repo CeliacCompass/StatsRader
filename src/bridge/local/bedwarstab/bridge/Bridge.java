@@ -132,6 +132,15 @@ public final class Bridge {
         } catch (Throwable failure) { lastFailure = "alert: " + failure.getClass().getName(); }
         return which == 0 ? "400" : "5";
     }
+    public static volatile BiFunction<String, Integer, String[]> columnHandler;
+    /** Header names of the visible Tab columns, left to right. Step -1/1 moves the column, 0 only reads, null restores the order. */
+    public static String[] columns(String column, int step) {
+        try {
+            BiFunction<String, Integer, String[]> fn = columnHandler;
+            if (fn != null) return fn.apply(column, step);
+        } catch (Throwable failure) { lastFailure = "columns: " + failure.getClass().getName(); }
+        return new String[]{"Ping", "Blacklist", "HP"}; // the renderer puts columns that are not listed first
+    }
     public static volatile BiFunction<Integer, String, String> credentialHandler;
     /** /config key fields (0 = Hypixel, then the blacklists): null reads the label, other input saves. Null: no such field, or not saved. */
     public static String credential(int which, String input) {

@@ -73,6 +73,15 @@ final class ModSettings {
         return stats.alertText(stars);
     }
 
+    /** Order of the Tab columns: step -1/1 moves a column, 0 only reads, a null column restores the original order. */
+    String[] columns(String column, int step) {
+        if (column == null || step != 0) synchronized (this) {
+            try { if (stats.moveColumn(column, step)) message = "§aColumn order saved"; }
+            catch (IOException e) { message = "§cSaving failed – order unchanged"; }
+        }
+        return stats.visibleColumns().toArray(new String[0]);
+    }
+
     /** Typed key (0 = Hypixel, then the blacklists); null only reads. Returns the label, never the value; null: not saved. */
     synchronized String credential(int which, String input) {
         if (which < 0 || which >= ModStats.credentialCount()) return null;

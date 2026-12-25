@@ -9,19 +9,23 @@ import local.bedwarstab.bridge.Bridge;
  * a() updateCursorCounter, f(int) setMaxStringLength, g(int) setTextColor).
  */
 public final class BedwarsTabConfigScreen extends axu {
-    private static final int MAIN = 0, COLUMNS = 1, BLACKLISTS = 2, KEYS = 3, ALERTS = 4, APPEARANCE = 5;
-    private static final String[] TITLES = {"Settings", "Tab columns", "Blacklists", "API keys", "Lobby alerts", "Appearance"};
+    private static final int MAIN = 0, COLUMNS = 1, BLACKLISTS = 2, KEYS = 3, ALERTS = 4, APPEARANCE = 5, ORDER = 6;
+    private static final String[] TITLES = {"Settings", "Tab columns", "Blacklists", "API keys", "Lobby alerts", "Appearance", "Column order"};
     private static final String[] HINTS = {"", "", "§8The letter behind a tag shows which list reported it",
-        "§8Ctrl+V saves at once · type - to remove", "§8Chat alert for lobby players above a limit", ""};
+        "§8Ctrl+V saves at once · type - to remove", "§8Chat alert for lobby players above a limit", "",
+        "§8Click a column, then move it with the buttons or arrow keys"};
     private static final String[] ALERT_LABELS = {"Stars above", "FKDR above"};
     private static final int VALID = 0xE0E0E0, INVALID = 0xFF5555, ROW = 22;
     /** Button ids; the switches use their index in Bridge.config, the slider 200. */
-    private static final int DONE = 100, MENU_KEY = 101, BACK = 102, PAGE = 400;
+    private static final int DONE = 100, MENU_KEY = 101, BACK = 102, LEFT = 110, RIGHT = 111, RESET = 112, PAGE = 400, COLUMN = 500;
     private static final String CHOOSING = "Menu key: §e> press a key <", CHOOSING_HINT = "§ePress a key · Backspace removes it · Esc cancels";
     private final int page;
     /** True while the menu key button waits for the next key press. */
     private boolean choosingKey;
     private int left, panel, top, statusY;
+    /** Page Column order: the visible columns from left to right, and the one that is being moved. */
+    private String[] columns = new String[0];
+    private String selected;
     private BedwarsTabOpacitySlider opacitySlider;
     /** Text fields of this page: the two alert limits, or one per key. */
     private avw[] fields = new avw[0];
@@ -41,6 +45,7 @@ public final class BedwarsTabConfigScreen extends axu {
         else if (page == ALERTS) { fieldLabels = ALERT_LABELS; rows = 2; }
         else if (page == COLUMNS) rows = (nametag + 1) / 2;
         else if (page == BLACKLISTS) rows = 1 + (labels.length - nametag - 1) / 2;
+        else if (page == ORDER) { columns = Bridge.columns("", 0); rows = (columns.length + 3) / 4 + 1; }
         else rows = 3;
         top = Math.max(30, (m - rows * ROW - 32) / 2);
         if (page == MAIN) {
@@ -48,6 +53,15 @@ public final class BedwarsTabConfigScreen extends axu {
             grid(MENU_KEY, 5, choosingKey ? CHOOSING : Bridge.menuKey(-1));
         } else if (page == COLUMNS) {
             for (int index = 0; index < nametag; index++) grid(index, index, labels[index]);
+            grid(PAGE + ORDER, nametag, TITLES[ORDER] + " …");
+        } else if (page == ORDER) {
+            int quarter = (panel - 12) / 4, third = (panel - 8) / 3, y = top + (rows - 1) * ROW;
+            for (int index = 0; index < columns.length; index++)
+                n.add(new avs(COLUMN + index, left + (index % 4) * (quarter + 4), top + (index / 4) * ROW, quarter, 20, ""));
+            n.add(new avs(LEFT, left, y, third, 20, "« Left"));
+            n.add(new avs(RIGHT, left + third + 4, y, third, 20, "Right »"));
+            n.add(new avs(RESET, left + 2 * (third + 4), y, third, 20, "Reset"));
+            columnLabels();
         } else if (page == BLACKLISTS) {
             // First the column itself (also on the page Tab columns), then one switch per list.
             for (int index = 0; index < nametag; index++) if (labels[index].startsWith("Blacklist"))
@@ -66,6 +80,18 @@ public final class BedwarsTabConfigScreen extends axu {
             n.add(new avs(DONE, left + half + 8, statusY + 26, half, 20, "Done"));
         }
     }
+    /** Shows the current order on the buttons; the selected column is green. */
+    private void columnLabels() {
+        for (avs item : n) {
+            if (item.k >= COLUMN && item.k < COLUMN + columns.length) {
+                String column = columns[item.k - COLUMN];
+                item.j = column.equals(selected) ? "§a" + column : column;
+            }
+            if (item.k == LEFT) item.l = selected != null && !selected.equals(columns[0]);
+            if (item.k == RIGHT) item.l = selected != null && !selected.equals(columns[columns.length - 1]);
+        }
+    }
+    private void move(String column, int step) { columns = Bridge.columns(column, step); columnLabels(); }
     /** Two buttons per row. */
     private void grid(int id, int slot, String label) {
         int half = (panel - 8) / 2;
@@ -110,12 +136,16 @@ public final class BedwarsTabConfigScreen extends axu {
     protected void a(avs button) {
         if (button.k == 200) return;
         if (button.k == DONE) { close(); return; }
-        if (button.k == BACK) { open(MAIN); return; }
+        if (button.k == BACK) { open(parent()); return; }
+        if (button.k >= COLUMN) { selected = columns[button.k - COLUMN]; columnLabels(); return; }
+        if (button.k == LEFT || button.k == RIGHT) { move(selected, button.k == LEFT ? -1 : 1); return; }
+        if (button.k == RESET) { move(null, 0); return; }
         if (button.k >= PAGE) { Bridge.config(-2); open(button.k - PAGE); return; }
         if (button.k == MENU_KEY) { choosingKey = true; button.j = CHOOSING; return; }
         String[] labels = Bridge.config(button.k);
         for (avs item : n) if (item.k >= 0 && item.k < labels.length - 1) item.j = labels[item.k];
     }
+    private int parent() { return page == ORDER ? COLUMNS : MAIN; }
     private void open(int next) { commitAll(); j.a(new BedwarsTabConfigScreen(next)); }
     private void close() { commitAll(); j.a((axu) null); }
 
@@ -136,7 +166,8 @@ public final class BedwarsTabConfigScreen extends axu {
             else if (key != 1) return; // keys without a code (some layouts) are ignored
             choosingKey = false; menuKeyLabel(); return;
         }
-        if (key == 1) { if (page == MAIN) close(); else open(MAIN); return; } // Esc goes back one step
+        if (key == 1) { if (page == MAIN) close(); else open(parent()); return; } // Esc goes back one step
+        if (page == ORDER && selected != null && (key == 203 || key == 205)) { move(selected, key == 203 ? -1 : 1); return; }
         int focused = -1;
         for (int which = 0; which < fields.length; which++) if (fields[which].m()) focused = which;
         if (focused < 0) {
