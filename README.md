@@ -33,6 +33,15 @@ You only need the installer from Releases. The folders here contain source code,
 - Optional additional Hypixel server addresses for proxies.
 - Clean black design with a green accent and Windows window controls.
 
+## Get your Hypixel API key
+
+1. Open the [Hypixel Developer Dashboard](https://developer.hypixel.net/), click **Login** and sign in with your Hypixel account.
+2. In the dashboard, find **Development Key** and click **Create API Key**.
+3. Click **Copy Key** and paste the key into StatsRader.
+4. Renew it every 24 hours: click **Regenerate API Key** and paste the new key. The dashboard shows when yours expires.
+
+Treat the key like a password. Hypixel's dashboard warns against using keys in third-party mods, so use it at your own risk.
+
 ## Quick start
 
 1. Download and run the installer, then open StatsRader.

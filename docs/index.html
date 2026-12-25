@@ -102,8 +102,26 @@
 
     <section id="install" class="section">
       <h2>Install</h2>
-      <p class="intro">You need your own Hypixel API key. Get one on the <a href="https://developer.hypixel.net/">Hypixel Developer Dashboard</a>. <strong>The key expires: create a new one there every 24 hours</strong> and paste it into StatsRader again.</p>
-      <p class="intro">Blacklist keys are optional. Join the Discord server linked on each site and type the command there: <code>/dashboard</code> for <a href="https://urchin.gg/">Urchin</a>, <code>/key generate</code> for <a href="https://xadia.club/">Xadia</a>.</p>
+      <p class="intro">You need your own Hypixel API key, then the Windows app or the Forge mod. Blacklist keys are optional.</p>
+      <div class="steps-grid" id="keys">
+        <div>
+          <h3>Get your Hypixel key</h3>
+          <ol class="steps">
+            <li>Open the <a href="https://developer.hypixel.net/">Hypixel Developer Dashboard</a>, click <em>Login</em> and sign in with your Hypixel account.</li>
+            <li>In the dashboard, find <em>Development Key</em> and click <em>Create API Key</em>.</li>
+            <li>Click <em>Copy Key</em> and paste the key into StatsRader (next steps below).</li>
+            <li>Renew it every 24 hours: click <em>Regenerate API Key</em> and paste the new key. The dashboard shows when yours expires.</li>
+          </ol>
+          <p class="note">Treat the key like a password. Hypixel's dashboard warns against using keys in third-party mods, so use it at your own risk.</p>
+        </div>
+        <div>
+          <h3>Blacklist keys (optional)</h3>
+          <ol class="steps">
+            <li><strong>Urchin:</strong> join the Discord server linked on <a href="https://urchin.gg/">urchin.gg</a> and type <code>/dashboard</code>.</li>
+            <li><strong>Xadia:</strong> join the Discord server linked on <a href="https://xadia.club/">xadia.club</a> and type <code>/key generate</code>.</li>
+          </ol>
+        </div>
+      </div>
       <div class="steps-grid">
         <div>
           <h3>Windows app</h3>
@@ -158,7 +176,7 @@
     <section id="faq" class="section">
       <h2>FAQ</h2>
       <details><summary>The stats stopped loading and the Tab list shows AUTH.</summary>
-        <p>Your Hypixel key has expired. It has to be renewed every 24 hours: create a new one on the <a href="https://developer.hypixel.net/">Hypixel Developer Dashboard</a> and paste it into the app or into <code>/config</code> → <em>API keys …</em>. You don't have to restart the game.</p></details>
+        <p>Your Hypixel key has expired. It has to be renewed every 24 hours: click <em>Regenerate API Key</em> on the <a href="https://developer.hypixel.net/">Hypixel Developer Dashboard</a> and paste the new key into the app or into <code>/config</code> → <em>API keys …</em>. You don't have to restart the game.</p></details>
       <details><summary>Windows says the app is from an unknown publisher.</summary>
         <p>The installer is not code-signed yet, so SmartScreen may ask once. Every release lists a SHA-256 checksum you can compare. Updates are signed with the StatsRader update key and checked before they install.</p></details>
       <details><summary>Inject says the game was started without StatsRader.</summary>

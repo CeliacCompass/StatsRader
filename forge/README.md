@@ -20,7 +20,7 @@ StatsRader as a regular Forge mod: Bed Wars stats right inside Minecraft, withou
 ## Setup in game
 
 - `/config` → **API keys …** → click the Hypixel field and paste your key (Ctrl+V); it is saved at once
-- You get a Hypixel key from the [Hypixel Developer Dashboard](https://developer.hypixel.net/). The key has to be renewed every 24 hours.
+- Hypixel key: open the [Hypixel Developer Dashboard](https://developer.hypixel.net/), click **Login**, then **Create API Key** under **Development Key** and **Copy Key**. Renew it every 24 hours with **Regenerate API Key**. Hypixel warns against using keys in third-party mods, so use it at your own risk.
 - Blacklist keys are optional: type `/dashboard` in the Discord server linked on [urchin.gg](https://urchin.gg/), or `/key generate` in the one linked on [xadia.club](https://xadia.club/).
 
 You can also use commands:
