@@ -45,7 +45,7 @@ Badlion blocks connecting to a game that is already running, and StatsRader does
 
 ## API keys and local data
 
-**The download and the source code contain no personal API keys.** Everyone uses their own. Expired keys can be replaced in the app.
+**The download and the source code contain no personal API keys.** Everyone uses their own. Hypixel keys expire and have to be renewed every 24 hours on the [Hypixel Developer Dashboard](https://developer.hypixel.net/); paste the new one into the app or `/config`, no restart needed.
 
 Settings are stored in `%LOCALAPPDATA%\BedwarsTab\settings.properties`, the in-game part in `%LOCALAPPDATA%\BedwarsTab\app`. Keys are masked in the input fields but stored as plain text in the local settings file. Do not upload or share this file or your logs.
 

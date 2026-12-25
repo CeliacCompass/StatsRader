@@ -102,7 +102,7 @@
 
     <section id="install" class="section">
       <h2>Install</h2>
-      <p class="intro">You need your own Hypixel API key. Get one on the <a href="https://developer.hypixel.net/">Hypixel Developer Dashboard</a>. Blacklist keys from <a href="https://urchin.gg/">Urchin</a> and <a href="https://xadia.club/">Xadia</a> are optional; their Discord bots give you one.</p>
+      <p class="intro">You need your own Hypixel API key. Get one on the <a href="https://developer.hypixel.net/">Hypixel Developer Dashboard</a>. <strong>The key expires: create a new one there every 24 hours</strong> and paste it into StatsRader again. Blacklist keys from <a href="https://urchin.gg/">Urchin</a> and <a href="https://xadia.club/">Xadia</a> are optional; their Discord bots give you one.</p>
       <div class="steps-grid">
         <div>
           <h3>Windows app</h3>
@@ -156,6 +156,8 @@
 
     <section id="faq" class="section">
       <h2>FAQ</h2>
+      <details><summary>The stats stopped loading and the Tab list shows AUTH.</summary>
+        <p>Your Hypixel key has expired. It has to be renewed every 24 hours: create a new one on the <a href="https://developer.hypixel.net/">Hypixel Developer Dashboard</a> and paste it into the app or into <code>/config</code> → <em>API keys …</em>. You don't have to restart the game.</p></details>
       <details><summary>Windows says the app is from an unknown publisher.</summary>
         <p>The installer is not code-signed yet, so SmartScreen may ask once. Every release lists a SHA-256 checksum you can compare. Updates are signed with the StatsRader update key and checked before they install.</p></details>
       <details><summary>Inject says the game was started without StatsRader.</summary>
