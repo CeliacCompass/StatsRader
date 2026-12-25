@@ -39,8 +39,8 @@ public final class BedwarsTabPlayerTabOverlay extends awh {
         avn font = minecraft.k;
         boolean score = objective != null;
         int last = supplied[0].length - 1;
-        boolean urchin = "Urchin".equals(supplied[0][last]) || "Seraph".equals(supplied[0][last]);
-        int extra = score ? 2 : 1, insert = urchin ? last : last + 1;
+        boolean blacklist = "Blacklist".equals(supplied[0][last]);
+        int extra = score ? 2 : 1, insert = blacklist ? last : last + 1;
         int columns = supplied[0].length + extra;
         String[][] cells = new String[supplied.length][columns];
         for (int r = 0; r < cells.length; r++) {
@@ -48,7 +48,7 @@ public final class BedwarsTabPlayerTabOverlay extends awh {
             System.arraycopy(supplied[r], insert, cells[r], insert + 1, supplied[r].length - insert);
         }
         int scoreColumn = columns - 1;
-        if (score) cells[0][scoreColumn] = "HEARTS".equals(objective.e().name()) ? "HP" : "Score";
+        if (score) cells[0][scoreColumn] = "HP";
         int ping = insert;
         cells[0][ping] = "Ping";
         for (int r = 1; r < cells.length; r++) {
@@ -60,7 +60,7 @@ public final class BedwarsTabPlayerTabOverlay extends awh {
         }
         int[] widths = new int[columns];
         for (int c = 0; c < columns; c++) {
-            int cap = c == 1 ? 190 : 86;
+            int cap = c == 1 ? 190 : blacklist && c == insert + 1 ? 170 : 86; // the blacklist cell can hold several tags
             for (int r = 0; r < cells.length; r++) {
                 String value = cells[r][c] == null ? "§8—" : cells[r][c];
                 cells[r][c] = fit(font, value, cap);

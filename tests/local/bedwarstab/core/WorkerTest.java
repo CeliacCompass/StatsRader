@@ -25,7 +25,7 @@ public class WorkerTest {
         StatsService.Transport transport = (url, header, key) -> {
             if (header.equals("API-Key")) { hypixelCalls.incrementAndGet(); return response.get(); }
             urchinCalls.incrementAndGet();
-            if (!url.startsWith("https://urchin.ws/player/") || !url.endsWith("&sources=GAME")) throw new AssertionError("Urchin request must use the UUID endpoint and only GAME tags");
+            if (!url.startsWith("https://api.urchin.gg/v3/player/tags?player=") || !header.equals("X-API-Key") || url.contains(key)) throw new AssertionError("Urchin request must use the v3 endpoint with the key in the header");
             return reply(200, CLEAR);
         };
         try (StatsService service = new StatsService(root, transport, clock::get, false)) {
@@ -49,7 +49,7 @@ public class WorkerTest {
             check(hypixelCalls.get() == 2 && urchinCalls.get() == 1, "hidden providers do not query");
             service.applyDisplaySettings(DisplaySettings.defaults());
             response.set(reply(403, "")); clock.addAndGet(301000); service.suffix(FIRST); service.pump();
-            check(service.suffix(FIRST).contains("BW:AUTH") && service.suffix(FIRST).contains("U:–"), "Hypixel auth failure does not suppress Urchin tags");
+            check(service.suffix(FIRST).contains("BW:AUTH") && service.suffix(FIRST).contains("BL:§8–"), "Hypixel auth failure does not suppress Urchin tags");
             service.applyDisplaySettings(new DisplaySettings(Set.of(Category.FKDR)));
             check(service.suffix(FIRST).contains("BW:AUTH") && !service.suffix(FIRST).contains("4.00"), "toggle cannot resurrect old successful stats");
             service.suffix(SECOND); service.pump(); check(hypixelCalls.get() == 3, "invalid key stops further player queries");
@@ -93,9 +93,52 @@ public class WorkerTest {
         check(gate.until == clock.get() + 120000, "Retry-After HTTP-date supported");
         liveCredentials(root, clock);
         independentProviders(root.getParent());
+        combinedLists(root.getParent());
         quotaPacing();
         fullLobbyLoadsFast(root.getParent());
         System.out.println("PASS: " + checks + " worker lifecycle, cache and provider recovery checks (fake transport; no network)");
+    }
+    /** Both lists end up in one cell; one failing list never hides the others, and keys never leave their own service. */
+    static void combinedLists(Path base) throws Exception {
+        Path root = Files.createTempDirectory(base, "lists-");
+        Properties p = new Properties(); p.setProperty("hypixelKey", "test-only"); p.setProperty("urchinKey", "u-key"); p.setProperty("xadiaKey", "x-key");
+        DisplaySettings.write(root, p);
+        AtomicLong clock = new AtomicLong(1000000);
+        Map<String, Integer> calls = new TreeMap<>();
+        AtomicReference<StatsService.Reply> urchin = new AtomicReference<>(reply(200, "{\"tags\":[{\"tag_type\":\"sniper\"},{\"tag_type\":\"closet_cheater\"}]}"));
+        AtomicReference<StatsService.Reply> xadia = new AtomicReference<>(reply(200, "{\"uuid\":\"x\",\"score\":1,\"tags\":[{\"type\":\"blatant_cheater\",\"verified\":false}]}"));
+        StatsService.Transport transport = (url, header, key) -> {
+            if (header.equals("API-Key")) return reply(200, PLAYER);
+            String host = java.net.URI.create(url).getHost(); calls.merge(host, 1, Integer::sum);
+            if (host.equals("api.urchin.gg")) { if (!key.equals("u-key")) throw new AssertionError("wrong Urchin key"); return urchin.get(); }
+            if (host.equals("xadia.club")) {
+                if (!key.equals("x-key") || !url.equals("https://xadia.club/v1/player/" + FIRST)) throw new AssertionError("Xadia request");
+                return xadia.get();
+            }
+            throw new AssertionError("unexpected host " + host);
+        };
+        List<Category> column = List.of(Category.BLACKLIST);
+        try (StatsService service = new StatsService(root, transport, clock::get, false)) {
+            check(service.tableCells(FIRST, column)[0].equals("§8…"), "loading");
+            service.tableCells(FIRST, column); service.pump();
+            String cell = service.tableCells(FIRST, column)[0];
+            check(cell.replaceAll("§.", "").equals("CHEAT UX? SNIPER U"), "lists combined, worst first, unverified marked: " + cell);
+            check(calls.size() == 2 && calls.values().stream().allMatch(n -> n == 1), "only configured lists are asked, once: " + calls);
+            service.toggleList(0); xadia.set(reply(503, "")); clock.addAndGet(301000); service.tableCells(FIRST, column); service.pump();
+            check(service.tableCells(FIRST, column)[0].equals("§eX:HTTP503"), "an error is never shown as clean");
+            check(DisplaySettings.read(root).getProperty("useUrchin").equals("false") && service.listLabel(0).contains("OFF"), "switch saved");
+            check(service.listLabel(1).contains("ON") && StatsService.listCount() == 2, "list labels");
+            xadia.set(reply(200, CLEAR)); clock.addAndGet(61000); service.tableCells(FIRST, column); service.pump();
+            check(service.tableCells(FIRST, column)[0].equals("§8–"), "recovered list reports clean");
+            check(calls.get("api.urchin.gg") == 1, "switched-off lists are not asked");
+            service.toggleList(0); urchin.set(reply(401, "")); clock.addAndGet(301000); service.tableCells(FIRST, column); service.pump();
+            check(service.tableCells(FIRST, column)[0].equals("§cU:AUTH"), "rejected key is named");
+            check(service.saveCredential(1, "https://example.org/no-key") != null && service.saveCredential(2, "two words") != null, "invalid credentials refused");
+            check(service.saveCredential(2, "https://xadia.club/cubelify?key=new-x&id={{id}}") == null && DisplaySettings.read(root).getProperty("xadiaKey").equals("new-x"), "key taken out of a ready-made URL");
+            check(service.credentialLabel(2).contains("✓") && !service.credentialLabel(2).contains("new-x"), "label never contains the key");
+            check(service.saveCredential(2, "-") == null && !DisplaySettings.read(root).containsKey("xadiaKey"), "key removed");
+            service.pump(); check(service.listLabel(1).contains("no key"), "label without key");
+        }
     }
     /** Bursts while the provider reports quota, spreads the last requests, fixed interval without headers. */
     static void quotaPacing() {
@@ -159,8 +202,8 @@ public class WorkerTest {
             check(hypixelEntered.await(3, TimeUnit.SECONDS) && urchinEntered.await(3, TimeUnit.SECONDS), "Hypixel and Urchin requests start independently");
         } finally { release.countDown(); }
         long deadline = System.currentTimeMillis() + 3000;
-        while (System.currentTimeMillis() < deadline && !(service.suffix(FIRST).contains("4.00 FKDR") && service.suffix(FIRST).contains("U:–"))) Thread.sleep(10);
-        check(service.suffix(FIRST).contains("4.00 FKDR") && service.suffix(FIRST).contains("U:–"), "parallel provider responses reach the tab cache");
+        while (System.currentTimeMillis() < deadline && !(service.suffix(FIRST).contains("4.00 FKDR") && service.suffix(FIRST).contains("BL:§8–"))) Thread.sleep(10);
+        check(service.suffix(FIRST).contains("4.00 FKDR") && service.suffix(FIRST).contains("BL:§8–"), "parallel provider responses reach the tab cache");
         service.close();
     }
     static void liveCredentials(Path root, AtomicLong clock) throws Exception {
@@ -175,13 +218,13 @@ public class WorkerTest {
             blacklistRequests.incrementAndGet(); return reply(200, CLEAR);
         }, clock::get, false)) {
             service.suffix(FIRST); service.pump();
-            check(service.suffix(FIRST).contains("AUTH") && service.suffix(FIRST).contains("U:KEY"), "initial missing/invalid credentials");
+            check(service.suffix(FIRST).contains("AUTH") && service.suffix(FIRST).contains("BL:§8KEY"), "initial missing/invalid credentials");
             DisplaySettings.update(root, p -> p.setProperty("mode", "eight_one")); service.pump();
             service.suffix(FIRST); service.pump();
             check(requests.get() == 1 && service.suffix(FIRST).contains("AUTH"), "mode change cannot bypass rejected key");
             DisplaySettings.update(root, p -> { p.setProperty("hypixelKey", "replacement-test-key"); p.setProperty("urchinKey", "new-urchin-test-key"); p.setProperty("mode", "overall"); });
             service.pump(); service.suffix(FIRST); service.pump();
-            check(service.suffix(FIRST).contains("4.00 FKDR") && service.suffix(FIRST).contains("U:–"), "key change recovers both providers without restart");
+            check(service.suffix(FIRST).contains("4.00 FKDR") && service.suffix(FIRST).contains("BL:§8–"), "key change recovers both providers without restart");
             check("replacement-test-key".equals(lastKey.get()), "new key used for requests");
             DisplaySettings.update(root, p -> p.setProperty("mode", "eight_one"));
             service.pump(); service.suffix(FIRST); service.pump();

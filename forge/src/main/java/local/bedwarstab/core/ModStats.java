@@ -40,6 +40,16 @@ public final class ModStats implements AutoCloseable {
     /** Saves a typed limit when it is valid; false (nothing changed) otherwise. */
     public boolean setAlertThreshold(boolean stars, String input) throws IOException { return service.setAlertThreshold(stars, input); }
 
+    /** Blacklists and keys in /config, see StatsService; a saved key is never returned. */
+    public static int listCount() { return StatsService.listCount(); }
+    public String listLabel(int index) { return service.listLabel(index); }
+    public void toggleList(int index) throws IOException { service.toggleList(index); }
+    public static int credentialCount() { return StatsService.credentialCount(); }
+    public String credentialLabel(int which) { return service.credentialLabel(which); }
+    /** The problem with the input, or null when it was saved. */
+    public String saveCredential(int which, String input) throws IOException { return service.saveCredential(which, input); }
+    public String credentialSaved(int which) { return service.credentialSaved(which); }
+
     public static String prestige(long stars) { return Prestige.format(stars); }
     /** "[StatsRader] " in front of every chat line of the mod. */
     public static final String CHAT_PREFIX = StatsService.CHAT_PREFIX;

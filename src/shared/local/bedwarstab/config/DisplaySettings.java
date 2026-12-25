@@ -26,7 +26,7 @@ public final class DisplaySettings {
         WINS("showWins", "Wins", true), WLR("showWlr", "WLR", false),
         FINAL_KILLS("showFinalKills", "Final kills", false), FINAL_DEATHS("showFinalDeaths", "Final deaths", false),
         BEDS_BROKEN("showBedsBroken", "Beds broken", false), BEDS_LOST("showBedsLost", "Beds lost", false),
-        KDR("showKdr", "KDR", false), BLACKLIST("showBlacklist", "Urchin tags", true),
+        KDR("showKdr", "KDR", false), BLACKLIST("showBlacklist", "Blacklist", true),
         BBLR("showBblr", "BBLR (bed ratio)", true);
         public final String key, label;
         public final boolean defaultValue;

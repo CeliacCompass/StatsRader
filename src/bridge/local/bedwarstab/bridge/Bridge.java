@@ -132,6 +132,15 @@ public final class Bridge {
         } catch (Throwable failure) { lastFailure = "alert: " + failure.getClass().getName(); }
         return which == 0 ? "400" : "5";
     }
+    public static volatile BiFunction<Integer, String, String> credentialHandler;
+    /** /config key fields (0 = Hypixel, then the blacklists): null reads the label, other input saves. Null: no such field, or not saved. */
+    public static String credential(int which, String input) {
+        try {
+            BiFunction<Integer, String, String> fn = credentialHandler;
+            if (fn != null) return fn.apply(which, input);
+        } catch (Throwable failure) { lastFailure = "credential: " + failure.getClass().getName(); }
+        return null;
+    }
     public static volatile IntFunction<String> menuKeyHandler;
     /** /config menu key button: -1 reads the label, 0 removes the key, 1..255 saves that LWJGL key code. */
     public static String menuKey(int action) {

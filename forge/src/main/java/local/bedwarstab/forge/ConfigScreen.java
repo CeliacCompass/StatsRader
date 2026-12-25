@@ -6,133 +6,192 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
+import org.lwjgl.input.Keyboard;
 
-/** /config: the same toggles, background slider and immediate saving as the Badlion version. */
+/**
+ * /config: a start page with one button per area; every area is its own page (a new instance of this screen).
+ * The Badlion version has the same pages in BedwarsTabConfigScreen.java – keep both in step.
+ */
 final class ConfigScreen extends GuiScreen {
-    private static final int DONE = 100, KEYS = 101, MENU_KEY = 102, VALID = 0xE0E0E0, INVALID = 0xFF5555, LABEL = 76;
-    private static final String[] ALERT_LABELS = {"Alert stars >", "Alert FKDR >"};
+    private static final int MAIN = 0, COLUMNS = 1, BLACKLISTS = 2, KEYS = 3, ALERTS = 4, APPEARANCE = 5;
+    private static final String[] TITLES = {"Settings", "Tab columns", "Blacklists", "API keys", "Lobby alerts", "Appearance"};
+    private static final String[] HINTS = {"", "", "§8The letter behind a tag shows which list reported it",
+        "§8Ctrl+V saves at once · type - to remove", "§8Chat alert for lobby players above a limit", ""};
+    private static final String[] ALERT_LABELS = {"Stars above", "FKDR above"};
+    private static final int VALID = 0xE0E0E0, INVALID = 0xFF5555, ROW = 22;
+    /** Button ids; the switches use their index in ModSettings.action, the slider 200. */
+    private static final int DONE = 100, MENU_KEY = 101, BACK = 102, PAGE = 400;
+    private static final String CHOOSING = "Menu key: §e> press a key <", CHOOSING_HINT = "§ePress a key · Backspace removes it · Esc cancels";
     private final ModSettings settings;
-    private final GuiTextField[] alertFields = new GuiTextField[2];
-    private int top, footerY, alertY, left, column;
-    private static final String CHOOSING = "Menu key: §e> press <", CHOOSING_HINT = "§ePress a key · Backspace removes it · Esc cancels";
+    private final int page;
     /** True while the menu key button waits for the next key press. */
     private boolean choosingKey;
-    private OpacitySlider slider;
-    private String footer = "";
+    private int left, panel, top, statusY;
+    private OpacitySlider opacitySlider;
+    /** Text fields of this page: the two alert limits, or one per key. */
+    private GuiTextField[] fields = new GuiTextField[0];
+    private String[] fieldLabels = new String[0];
 
-    ConfigScreen(ModSettings settings) { this.settings = settings; }
+    ConfigScreen(ModSettings settings) { this(settings, MAIN); }
+    private ConfigScreen(ModSettings settings, int page) { this.settings = settings; this.page = page; }
 
     @Override public void initGui() {
-        if (slider != null) slider.commit();
+        Keyboard.enableRepeatEvents(page == KEYS || page == ALERTS);
+        if (opacitySlider != null) opacitySlider.commit();
         buttonList.clear();
-        int panel = Math.min(360, width - 20);
-        column = (panel - 8) / 2; left = (width - panel) / 2;
+        panel = Math.min(360, width - 20);
+        left = (width - panel) / 2;
         String[] labels = settings.action(-1);
-        int rows = labels.length / 2 + 1; // toggles plus one row with the two alert limit fields
-        // On very small screens (GUI height 240) the rows move 1 px closer and the menu starts higher, so Done stays visible.
-        int step = height >= rows * 22 + 96 ? 22 : 21;
-        top = Math.max(step == 22 ? 24 : 22, (height - (rows * step + 80)) / 2);
-        for (int index = 0; index < labels.length - 1; index++)
-            buttonList.add(new GuiButton(index, left + (index % 2) * (column + 8), top + (index / 2) * step, column, 20, labels[index]));
-        alertY = top + (rows - 1) * step;
-        for (int which = 0; which < 2; which++) {
-            GuiTextField old = alertFields[which];
-            GuiTextField field = new GuiTextField(300 + which, fontRendererObj, left + which * (column + 8) + LABEL, alertY, column - LABEL, 20);
-            field.setMaxStringLength(7);
-            field.setText(old != null ? old.getText() : settings.alert(which, null));
-            if (old != null) field.setFocused(old.isFocused());
-            alertFields[which] = field;
-            color(which);
+        int nametag = nametagIndex(labels), rows;
+        if (page == KEYS) { fieldLabels = keyLabels(); rows = fieldLabels.length; }
+        else if (page == ALERTS) { fieldLabels = ALERT_LABELS; rows = 2; }
+        else if (page == COLUMNS) rows = (nametag + 1) / 2;
+        else if (page == BLACKLISTS) rows = 1 + (labels.length - nametag - 1) / 2;
+        else rows = 3;
+        top = Math.max(30, (height - rows * ROW - 32) / 2);
+        if (page == MAIN) {
+            for (int target = COLUMNS; target <= APPEARANCE; target++) grid(PAGE + target, target - 1, TITLES[target] + " …");
+            grid(MENU_KEY, 5, choosingKey ? CHOOSING : settings.menuKey(-1));
+        } else if (page == COLUMNS) {
+            for (int index = 0; index < nametag; index++) grid(index, index, labels[index]);
+        } else if (page == BLACKLISTS) {
+            // First the column itself (also on the page Tab columns), then one switch per list.
+            for (int index = 0; index < nametag; index++) if (labels[index].startsWith("Blacklist"))
+                buttonList.add(new GuiButton(index, left, top, panel, 20, labels[index]));
+            for (int index = nametag + 1; index < labels.length - 1; index++) grid(index, index - nametag + 1, labels[index]);
+        } else if (page == APPEARANCE && nametag < labels.length) {
+            buttonList.add(new GuiButton(nametag, left, top, panel, 20, labels[nametag]));
+            opacitySlider = new OpacitySlider(settings, left, top + ROW + 4, panel); buttonList.add(opacitySlider);
         }
-        int sliderY = top + rows * step + 4;
-        slider = new OpacitySlider(settings, left, sliderY, panel);
-        buttonList.add(slider);
-        footerY = sliderY + 32;
-        // Last row: API keys, the key that opens this menu in game, and Done.
-        int third = (panel - 8) / 3;
-        buttonList.add(new GuiButton(KEYS, left, sliderY + 46, third, 20, "API keys …"));
-        buttonList.add(new GuiButton(MENU_KEY, left + third + 4, sliderY + 46, panel - 2 * third - 8, 20, choosingKey ? CHOOSING : settings.menuKey(-1)));
-        buttonList.add(new GuiButton(DONE, left + panel - third, sliderY + 46, third, 20, "Done"));
-        footer = labels[labels.length - 1];
+        fields();
+        statusY = top + rows * ROW + 4;
+        int half = (panel - 8) / 2;
+        if (page == MAIN) buttonList.add(new GuiButton(DONE, left, statusY + 26, panel, 20, "Done"));
+        else {
+            buttonList.add(new GuiButton(BACK, left, statusY + 26, half, 20, "Back"));
+            buttonList.add(new GuiButton(DONE, left + half + 8, statusY + 26, half, 20, "Done"));
+        }
+    }
+    /** Two buttons per row. */
+    private void grid(int id, int slot, String label) {
+        int half = (panel - 8) / 2;
+        buttonList.add(new GuiButton(id, left + (slot % 2) * (half + 8), top + (slot / 2) * ROW, half, 20, label));
+    }
+    private void fields() {
+        GuiTextField[] old = fields;
+        fields = new GuiTextField[page == KEYS || page == ALERTS ? fieldLabels.length : 0];
+        int label = page == KEYS ? 104 : 76;
+        for (int which = 0; which < fields.length; which++) {
+            GuiTextField field = new GuiTextField(300 + which, fontRendererObj, left + label, top + which * ROW + 1, panel - label - 1, 18);
+            field.setMaxStringLength(page == KEYS ? 600 : 7);
+            field.setText(which < old.length ? old[which].getText() : page == KEYS ? "" : settings.alert(which, null));
+            if (which < old.length) field.setFocused(old[which].isFocused());
+            fields[which] = field;
+            color(which, valid(which));
+        }
+    }
+    /** The switches are: Tab columns, nametag stats, one per blacklist; the status line is last. */
+    private static int nametagIndex(String[] labels) {
+        for (int index = 0; index < labels.length; index++) if (labels[index].startsWith("Nametag")) return index;
+        return labels.length;
+    }
+    private String[] keyLabels() {
+        java.util.List<String> labels = new java.util.ArrayList<String>();
+        for (String label; (label = settings.credential(labels.size(), null)) != null; ) labels.add(label);
+        return labels.toArray(new String[0]);
     }
 
     @Override public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
-        drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– Settings", width / 2, top - 20, 0xFFFFFF);
-        drawCenteredString(fontRendererObj, choosingKey ? CHOOSING_HINT : footer, width / 2, footerY, 0xAAAAAA);
-        for (int which = 0; which < 2; which++)
-            drawCenteredString(fontRendererObj, ALERT_LABELS[which], left + which * (column + 8) + LABEL / 2, alertY + 6, 0xE0E0E0);
+        drawCenteredString(fontRendererObj, "§a§lSTATSRADER §f– " + TITLES[page], width / 2, top - 18, 0xFFFFFF);
+        String[] current = settings.action(-1);
+        drawCenteredString(fontRendererObj, choosingKey ? CHOOSING_HINT : current[current.length - 1], width / 2, statusY, 0xAAAAAA);
+        drawCenteredString(fontRendererObj, HINTS[page], width / 2, statusY + 12, 0xAAAAAA);
         super.drawScreen(mouseX, mouseY, partialTicks);
-        for (GuiTextField field : alertFields) if (field != null) field.drawTextBox();
+        for (int which = 0; which < fields.length; which++) {
+            fontRendererObj.drawStringWithShadow(fieldLabels[which], (float) left, (float) (top + which * ROW + 6), 0xE0E0E0);
+            fields[which].drawTextBox();
+        }
     }
-
     @Override protected void actionPerformed(GuiButton button) {
-        if (button.id == OpacitySlider.ID) return;
-        if (button.id == DONE) { commitAll(); mc.displayGuiScreen(null); return; }
-        if (button.id == KEYS) { mc.displayGuiScreen(new KeysScreen(this, settings)); return; }
-        if (button.id == MENU_KEY) { commitAll(); choosingKey = true; button.displayString = CHOOSING; return; }
+        if (button.id == 200) return;
+        if (button.id == DONE) { close(); return; }
+        if (button.id == BACK) { open(MAIN); return; }
+        if (button.id >= PAGE) { settings.action(-2); open(button.id - PAGE); return; }
+        if (button.id == MENU_KEY) { choosingKey = true; button.displayString = CHOOSING; return; }
         String[] labels = settings.action(button.id);
         for (GuiButton item : buttonList) if (item.id >= 0 && item.id < labels.length - 1) item.displayString = labels[item.id];
-        footer = labels[labels.length - 1];
     }
+    private void open(int next) { commitAll(); mc.displayGuiScreen(new ConfigScreen(settings, next)); }
+    private void close() { commitAll(); mc.displayGuiScreen(null); }
 
     @Override protected void mouseClicked(int mouseX, int mouseY, int button) throws IOException {
         if (choosingKey) { choosingKey = false; menuKeyLabel(); } // a click cancels choosing (the key button starts it again)
         super.mouseClicked(mouseX, mouseY, button);
-        for (int which = 0; which < 2; which++) {
-            GuiTextField field = alertFields[which];
-            if (field == null) continue;
-            boolean wasFocused = field.isFocused();
-            field.mouseClicked(mouseX, mouseY, button);
-            if (wasFocused && !field.isFocused()) commit(which); // clicking elsewhere saves the typed value
+        for (int which = 0; which < fields.length; which++) {
+            boolean wasFocused = fields[which].isFocused();
+            fields[which].mouseClicked(mouseX, mouseY, button);
+            if (wasFocused && !fields[which].isFocused()) commit(which); // clicking elsewhere saves the typed value
         }
     }
-
     @Override protected void keyTyped(char character, int key) throws IOException {
         if (choosingKey) {
             // Esc cancels, Backspace or Delete removes the key, any other key becomes the menu key.
             if (key == 14 || key == 211) settings.menuKey(0);
             else if (key > 1 && key <= 255) settings.menuKey(key);
             else if (key != 1) return; // keys without a code (some layouts) are ignored
-            choosingKey = false; menuKeyLabel();
-            String[] labels = settings.action(-1); footer = labels[labels.length - 1]; return;
+            choosingKey = false; menuKeyLabel(); return;
         }
-        if (key == 1) { commitAll(); mc.displayGuiScreen(null); return; }
-        int focused = alertFields[0] != null && alertFields[0].isFocused() ? 0 : alertFields[1] != null && alertFields[1].isFocused() ? 1 : -1;
+        if (key == 1) { if (page == MAIN) close(); else open(MAIN); return; } // Esc goes back one step
+        int focused = -1;
+        for (int which = 0; which < fields.length; which++) if (fields[which].isFocused()) focused = which;
         if (focused < 0) {
-            if (key != 0 && key == settings.menuKeyCode()) { commitAll(); mc.displayGuiScreen(null); } // the menu key also closes the menu
+            if (key != 0 && key == settings.menuKeyCode()) close(); // the menu key also closes the menu
             return;
         }
-        if (key == 28 || key == 156) { commit(focused); alertFields[focused].setFocused(false); return; }
-        if (key == 15) { commit(focused); alertFields[focused].setFocused(false); alertFields[1 - focused].setFocused(true); return; }
-        // Only digits, a decimal point or comma, and editing keys; letters never reach the field.
-        if (character >= ' ' && "0123456789.,".indexOf(character) < 0) return;
-        alertFields[focused].textboxKeyTyped(character, key);
-        color(focused);
+        if (key == 28 || key == 156) { if (commit(focused)) fields[focused].setFocused(false); return; }
+        if (key == 15) { // Tab: save and move to the next field
+            commit(focused); fields[focused].setFocused(false); fields[(focused + 1) % fields.length].setFocused(true); return;
+        }
+        // Limits: only digits, a decimal point or comma, and editing keys; letters never reach the field.
+        if (page == ALERTS && character >= ' ' && "0123456789.,".indexOf(character) < 0) return;
+        int before = fields[focused].getText().length();
+        fields[focused].textboxKeyTyped(character, key);
+        color(focused, valid(focused));
+        // A pasted key is saved and hidden at once, so it does not stay visible on a stream.
+        if (page == KEYS && fields[focused].getText().length() >= before + 8) commit(focused);
     }
-
-    @Override public void updateScreen() { for (GuiTextField field : alertFields) if (field != null) field.updateCursorCounter(); }
-
-    /** Same rules as the settings: stars 0–100000, FKDR 0–1000 with at most two decimals. */
-    private static boolean valid(int which, String typed) {
-        String text = typed.trim().replace(',', '.');
+    /** Same rules as the settings: stars 0–100000, FKDR 0–1000 with at most two decimals. Keys are checked when saving. */
+    private boolean valid(int which) {
+        if (page == KEYS) return true;
+        String text = fields[which].getText().trim().replace(',', '.');
         return which == 0 ? text.matches("[0-9]{1,6}") && Long.parseLong(text) <= 100000
             : text.matches("[0-9]{1,4}([.][0-9]{1,2})?") && Double.parseDouble(text) <= 1000;
     }
-    private void color(int which) { alertFields[which].setTextColor(valid(which, alertFields[which].getText()) ? VALID : INVALID); }
-    private void commit(int which) {
-        GuiTextField field = alertFields[which];
-        if (field == null) return;
-        String saved = settings.alert(which, field.getText());
-        if (valid(which, field.getText())) field.setText(saved); // shown as saved; an invalid value stays red for correcting
-        color(which);
+    /** Normal colour for a value that will be saved, red for one that will not. */
+    private void color(int which, boolean good) { fields[which].setTextColor(good ? VALID : INVALID); }
+    /** Saves a field; an invalid value is not saved and stays, in red, for correcting. */
+    private boolean commit(int which) {
+        String typed = fields[which].getText();
+        if (page == KEYS) {
+            if (typed.trim().isEmpty()) return true; // an empty field keeps the saved key
+            String label = settings.credential(which, typed);
+            color(which, label != null);
+            if (label == null) return false;
+            fieldLabels[which] = label; fields[which].setText(""); // never keep a key visible after saving
+            return true;
+        }
+        String saved = settings.alert(which, typed);
+        boolean good = valid(which);
+        if (good) fields[which].setText(saved); // shown as saved ("5.0" becomes "5")
+        color(which, good);
+        return true;
     }
-    private void commitAll() { commit(0); commit(1); }
+    private void commitAll() { for (int which = 0; which < fields.length; which++) commit(which); }
     private void menuKeyLabel() { for (GuiButton item : buttonList) if (item.id == MENU_KEY) item.displayString = settings.menuKey(-1); }
-
-    @Override public boolean doesGuiPauseGame() { return false; }
-
-    @Override public void onGuiClosed() { commitAll(); if (slider != null) slider.commit(); }
+    @Override public void updateScreen() { for (GuiTextField field : fields) field.updateCursorCounter(); }
+    @Override public boolean doesGuiPauseGame() { return false; } // The menu does not pause the game.
+    @Override public void onGuiClosed() { Keyboard.enableRepeatEvents(false); commitAll(); if (opacitySlider != null) opacitySlider.commit(); }
 
     /** Continuous preview while dragging, a single save on release. */
     static final class OpacitySlider extends GuiButton {

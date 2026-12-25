@@ -97,6 +97,7 @@ public final class Agent {
             Bridge.backgroundHandler = gameConfig::background;
             Bridge.chatHandler = gameConfig::chat;
             Bridge.alertHandler = gameConfig::alert;
+            Bridge.credentialHandler = gameConfig::credential;
             // The menu key is checked every tick as well; a failing auto /who never blocks it.
             AutoWho who = autoWho; GameConfig config = gameConfig;
             Bridge.tickHandler = minecraft -> { try { who.tick(minecraft); } finally { config.tick(minecraft); } };
@@ -178,7 +179,7 @@ public final class Agent {
         table[0][0] = "Tag"; table[0][1] = "Name";
         for (int i = 0; i < columns.size(); i++) table[0][i + 2] = switch (columns.get(i)) {
             case WINS -> "Wins"; case FINAL_KILLS -> "Finals"; case FINAL_DEATHS -> "F. Deaths";
-            case BEDS_BROKEN -> "Beds"; case BEDS_LOST -> "B. Lost"; case BLACKLIST -> "Urchin";
+            case BEDS_BROKEN -> "Beds"; case BEDS_LOST -> "B. Lost"; case BLACKLIST -> "Blacklist";
             default -> columns.get(i).name();
         };
         List<Category> fetch = new ArrayList<>();
@@ -204,7 +205,7 @@ public final class Agent {
         if (gameLoop != null) { gameLoop.close(); gameLoop = null; }
         Bridge.decorator = null;
         Bridge.tableHandler = null;
-        Bridge.chatHandler = null; Bridge.configHandler = null; Bridge.alertHandler = null;
+        Bridge.chatHandler = null; Bridge.configHandler = null; Bridge.alertHandler = null; Bridge.credentialHandler = null;
         Bridge.backgroundHandler = null;
         Bridge.tickHandler = null;
         Bridge.menuKeyHandler = null; Bridge.menuKeyCode = 0;

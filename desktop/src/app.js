@@ -18,7 +18,16 @@ if (appWindow) {
 
 const setStatus = (text) => { $("status").textContent = text; };
 const message = (error) => (typeof error === "string" ? error : (error && error.message) || String(error));
-const values = () => ({ hypixel: $("hypixel").value, urchin: $("urchin").value, mode: $("mode").value, aliases: $("aliases").value });
+const FIELDS = ["hypixel", "urchin", "xadia", "mode", "aliases"];
+const values = () => Object.fromEntries(FIELDS.map((id) => [id, $(id).value]));
+// Keys can also be entered in game (/config). Fields that were not edited here take over the saved value,
+// so saving or Inject never overwrites a newer key with an old one.
+let loaded = {};
+async function syncSettings() {
+  const saved = await invoke("load_settings");
+  for (const id of FIELDS) if (!(id in loaded) || $(id).value === loaded[id]) $(id).value = saved[id];
+  loaded = saved;
+}
 
 // ---------- games ----------
 let games = [];
@@ -75,8 +84,10 @@ async function gameAction(action) {
   await busy([$("inject"), $("detach")], async () => {
     setStatus(`Connecting to Badlion, PID ${game.pid} …`);
     try {
+      if (action === "attach") await syncSettings();
       setStatus(await invoke("game_action", { pid: game.pid, action, values: action === "attach" ? values() : null, always: $("always").checked }));
     } catch (e) { setStatus(message(e)); }
+    if (action === "attach") syncSettings().catch(() => {});
     refreshGames();
   });
 }
@@ -87,8 +98,7 @@ async function init() {
     return;
   }
   try {
-    const s = await invoke("load_settings");
-    $("hypixel").value = s.hypixel; $("urchin").value = s.urchin; $("mode").value = s.mode; $("aliases").value = s.aliases;
+    await syncSettings();
   } catch (e) { setStatus(message(e)); }
 
   $("always").disabled = true;
@@ -99,7 +109,7 @@ async function init() {
   $("inject").addEventListener("click", () => gameAction("attach"));
   $("detach").addEventListener("click", () => gameAction("detach"));
   $("save").addEventListener("click", () => busy([$("save")], async () => {
-    try { setStatus(await invoke("save_settings", { values: values() })); } catch (e) { setStatus("Settings could not be saved: " + message(e)); }
+    try { await syncSettings(); setStatus(await invoke("save_settings", { values: values() })); loaded = values(); await syncSettings(); } catch (e) { setStatus("Settings could not be saved: " + message(e)); }
   }));
   $("start-badlion").addEventListener("click", () => busy([$("start-badlion")], async () => {
     setStatus("Starting Badlion with the app connection. A running game is not closed.");
@@ -122,6 +132,7 @@ async function init() {
     } finally { $("always").disabled = false; }
   });
 
+  appWindow.onFocusChanged(({ payload: focused }) => { if (focused) syncSettings().catch(() => {}); });
   refreshGames();
   setInterval(refreshGames, 2000);
   // Look for a signed update shortly after start; a failed check (e.g. offline) stays silent.

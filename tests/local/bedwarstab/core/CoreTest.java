@@ -92,12 +92,17 @@ public final class CoreTest {
         check(StatsService.kdrColor(Long.MAX_VALUE / 2, (Long.MAX_VALUE / 2) * 2).equals("§f"), "KDR exactly 0.5 with large counts");
         check(StatsService.parseBedwars("{\"success\":true,\"player\":{\"stats\":{\"Bedwars\":{\"eight_two_kills_bedwars\":7,\"eight_two_deaths_bedwars\":1,\"final_kills_bedwars\":100}}}}", "eight_two", new DisplaySettings(Set.of(Category.KDR))).equals("§d7.00 KDR"), "KDR uses normal kills/deaths in selected mode");
         check(StatsService.level(487000) == 100 && StatsService.level(487500) == 101 && StatsService.level(6999) == 3, "prestige experience thresholds");
-        check(StatsService.parseUrchinTags("{\"uuid\":\"x\",\"tags\":[{\"type\":\"cheating_closet\",\"reason\":\"private reason\"}]}").contains("U:CHEAT"), "Urchin cheater tag");
-        check(StatsService.parseUrchinTags("{\"uuid\":\"x\",\"tags\":[{\"type\":\"SNIPER\",\"reason\":\"private reason\"}]}").contains("U:SNIPER"), "Urchin sniper tag");
-        check(!StatsService.parseUrchinTags("{\"tags\":[{\"type\":\"CHEAT\",\"reason\":\"private reason\"}]}").contains("private reason"), "free-form tag reasons are never rendered");
-        check(StatsService.parseUrchinTags("{\"uuid\":\"x\",\"tags\":[]}").contains("U:–"), "explicitly unlisted");
-        for (String malformed : new String[]{"{}", "{\"tags\":null}", "{\"tags\":[{\"reason\":\"no type\"}]}", "no"})
-            check(StatsService.parseUrchinTags(malformed).contains("U:?"), "unknown never unlisted: " + malformed);
+        for (String[] type : new String[][]{{"confirmed_cheater", "CHEAT"}, {"blatant_cheater", "CHEAT"}, {"closet_cheater", "CHEAT"}, {"sniper", "SNIPER"}, {"replays_needed", "REPLAY"}, {"something_new", "TAG"}}) {
+            Blacklists.Result tag = Blacklists.parse(Blacklists.Provider.URCHIN, "{\"tags\":[{\"tag_type\":\"" + type[0] + "\",\"reason\":\"private reason\"}]}");
+            check(tag.error == null && tag.tags.keySet().toString().equals("[" + type[1] + "]"), "Urchin tag " + type[0]);
+        }
+        for (Blacklists.Provider list : Blacklists.Provider.values()) {
+            Blacklists.Result clear = Blacklists.parse(list, "{\"tags\":[]}");
+            check(clear.error == null && clear.tags.isEmpty(), "explicitly unlisted: " + list);
+            for (String malformed : new String[]{"{}", "{\"tags\":null}", "{\"tags\":[7]}", "no"})
+                check("?".equals(Blacklists.parse(list, malformed).error), "unknown never unlisted: " + list + " " + malformed);
+        }
+        check("?".equals(Blacklists.parse(Blacklists.Provider.URCHIN, "{\"tags\":[{\"reason\":\"no type\"}]}").error), "Urchin tag without type");
         StatsService.Gate gate = new StatsService.Gate();
         StatsService.updateGate(gate, new StatsService.Reply(429, "", "", "", "120"));
         check(gate.until > System.currentTimeMillis() + 119000, "Retry-After honored");

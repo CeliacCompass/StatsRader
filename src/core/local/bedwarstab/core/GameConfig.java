@@ -21,7 +21,8 @@ final class GameConfig {
     private boolean menuKeyWasDown, menuKeyFailed;
     private int backgroundOpacity, savedOpacity;
     private volatile boolean showNametagStats;
-    private String message = "§7Changes are applied and saved immediately";
+    private static final String READY = "§7Changes are applied and saved immediately";
+    private String message = READY;
     GameConfig(ClassLoader game, Path projectRoot, Path dataRoot, StatsService service) throws Exception {
         this.service = service; this.dataRoot = dataRoot;
         backgroundOpacity = savedOpacity = DisplaySettings.backgroundOpacity(DisplaySettings.read(dataRoot));
@@ -62,7 +63,9 @@ final class GameConfig {
             return recognized; // Never send a recognized local command on failure.
         }
     }
+    /** -1 only reads, -2 also clears the last status message (a page was opened), other ids are the switches. */
     synchronized String[] action(int id) {
+        if (id == -2) message = READY;
         if (id >= 0 && id < Category.values().length) {
             DisplaySettings next = service.displaySettings().toggle(Category.values()[id]);
             try {
@@ -82,8 +85,16 @@ final class GameConfig {
                 message = "§cSaving failed – nametag setting unchanged";
                 Agent.log("Nametag setting save failed: " + e.getClass().getSimpleName());
             }
+        } else if (id > Category.values().length && id <= Category.values().length + StatsService.listCount()) {
+            try { service.toggleList(id - Category.values().length - 1); message = "§aBlacklists saved"; }
+            catch (java.io.IOException e) {
+                message = "§cSaving failed – blacklists unchanged";
+                Agent.log("Blacklist setting save failed: " + e.getClass().getSimpleName());
+            }
         }
-        String[] labels = new String[Category.values().length + 2];
+        // Categories, nametag stats, one switch per blacklist, status line.
+        String[] labels = new String[Category.values().length + StatsService.listCount() + 2];
+        for (int i = 0; i < StatsService.listCount(); i++) labels[Category.values().length + 1 + i] = service.listLabel(i);
         for (Category category : Category.values()) labels[category.ordinal()] = category.label + ": " +
             (service.displaySettings().enabled(category) ? "§aON" : "§cOFF");
         labels[Category.values().length] = "Nametag stats: " + (showNametagStats ? "§aON" : "§cOFF");
@@ -143,6 +154,22 @@ final class GameConfig {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             if (!menuKeyFailed) { menuKeyFailed = true; Agent.log("Menu key failed: " + e.getClass().getSimpleName()); }
         }
+    }
+    /** Typed key; null only reads. Returns the field's label, which never contains the value; null: not saved. */
+    synchronized String credential(int which, String input) {
+        if (which < 0 || which >= StatsService.credentialCount()) return null;
+        if (input != null && !input.trim().isEmpty()) {
+            try {
+                String problem = service.saveCredential(which, input);
+                if (problem != null) { message = "§c" + problem; return null; }
+                message = service.credentialSaved(which);
+            } catch (java.io.IOException e) {
+                message = "§cSaving failed – keys unchanged";
+                Agent.log("Key save failed: " + e.getClass().getSimpleName());
+                return null;
+            }
+        }
+        return service.credentialLabel(which);
     }
     boolean nametagEnabled() { return showNametagStats; }
     synchronized int background(int action) {

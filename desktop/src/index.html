@@ -69,7 +69,6 @@
         <section class="settings" aria-labelledby="settings-title">
           <h2 id="settings-title">Settings</h2>
           <label class="field"><span>Hypixel API key</span><input type="password" id="hypixel" autocomplete="off" spellcheck="false"></label>
-          <label class="field"><span>Urchin API key <em>optional</em></span><input type="password" id="urchin" autocomplete="off" spellcheck="false"></label>
           <div class="pair">
             <label class="field"><span>Bed Wars mode</span>
               <span class="select-wrap"><select id="mode">
@@ -79,13 +78,17 @@
             </label>
             <label class="field"><span>Proxy <em>optional</em></span><input type="text" id="aliases" placeholder="free.stopthelag.lol" spellcheck="false" title="Additional Hypixel addresses, separated by commas"></label>
           </div>
+          <div class="pair">
+            <label class="field"><span>Urchin key <em>optional</em></span><input type="password" id="urchin" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span>Xadia key <em>optional</em></span><input type="password" id="xadia" autocomplete="off" spellcheck="false"></label>
+          </div>
           <div class="row save-row">
             <p class="hint grow">Stored only on this PC.</p>
             <button class="btn" id="save">Save</button>
           </div>
         </section>
 
-        <p class="tip">In game, <code>/config</code> picks the columns and the background.</p>
+        <p class="tip">In game, <code>/config</code> has the columns, blacklists, keys, alerts and the background.</p>
       </div>
     </main>
 

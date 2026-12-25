@@ -12,7 +12,6 @@ import net.minecraft.client.gui.GuiPlayerTabOverlay;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.network.NetworkPlayerInfo;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.scoreboard.IScoreObjectiveCriteria;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.util.IChatComponent;
@@ -89,7 +88,7 @@ final class TabRenderer {
             case FINAL_DEATHS: return "F. Deaths";
             case BEDS_BROKEN: return "Beds";
             case BEDS_LOST: return "B. Lost";
-            case BLACKLIST: return "Urchin";
+            case BLACKLIST: return "Blacklist";
             default: return category.name();
         }
     }
@@ -100,8 +99,8 @@ final class TabRenderer {
         GuiPlayerTabOverlay vanilla = mc.ingameGUI.getTabList();
         boolean score = objective != null;
         int last = supplied[0].length - 1;
-        boolean urchin = "Urchin".equals(supplied[0][last]);
-        int extra = score ? 2 : 1, insert = urchin ? last : last + 1;
+        boolean blacklist = "Blacklist".equals(supplied[0][last]);
+        int extra = score ? 2 : 1, insert = blacklist ? last : last + 1;
         int columns = supplied[0].length + extra;
         String[][] cells = new String[supplied.length][columns];
         for (int r = 0; r < cells.length; r++) {
@@ -109,7 +108,7 @@ final class TabRenderer {
             System.arraycopy(supplied[r], insert, cells[r], insert + 1, supplied[r].length - insert);
         }
         int scoreColumn = columns - 1, ping = insert;
-        if (score) cells[0][scoreColumn] = objective.getRenderType() == IScoreObjectiveCriteria.EnumRenderType.HEARTS ? "HP" : "Score";
+        if (score) cells[0][scoreColumn] = "HP";
         cells[0][ping] = "Ping";
         for (int r = 1; r < cells.length; r++) {
             NetworkPlayerInfo player = players.get(r - 1);
@@ -120,7 +119,7 @@ final class TabRenderer {
         }
         int[] widths = new int[columns];
         for (int c = 0; c < columns; c++) {
-            int cap = c == 1 ? 190 : 86;
+            int cap = c == 1 ? 190 : blacklist && c == insert + 1 ? 170 : 86; // the blacklist cell can hold several tags
             for (int r = 0; r < cells.length; r++) {
                 cells[r][c] = fit(font, cells[r][c] == null ? "§8—" : cells[r][c], cap);
                 widths[c] = Math.max(widths[c], font.getStringWidth(cells[r][c]) + (c == 1 ? 11 : 0));

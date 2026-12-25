@@ -24,8 +24,9 @@ You only need the installer from Releases. The folders here contain source code,
 - Ordered Tab table with tag/stars, name, FKDR, BBLR, WLR, wins and more selectable stats.
 - Hypixel prestige colours for stars, from 0 to 10,000+.
 - An extra line with stars and FKDR below every player's nametag; the normal name stays unchanged.
-- Colour tiers for stat values; Urchin tags and server-side HP/score values on the far right.
-- **`/config`** in game for stat columns, background transparency, the separate **Nametag stats** switch and the lobby alert limits, which you type in. Set a **Menu key** there to open the settings with one key press.
+- Colour tiers for stat values; blacklist tags and HP on the far right.
+- **Blacklists** in one column: Urchin and Xadia. The letters behind a tag show who reported it, for example `CHEAT UX`; `?` marks unverified reports. Both are optional.
+- **`/config`** in game with one page each for the Tab columns, blacklists, API keys, lobby alerts and appearance. Set a **Menu key** there to open the settings with one key press.
 - Automatic **`/who`** when a Bedwars round starts, plus `[StatsRader]` chat alerts for strong and nicked players (by default above 400 stars or FKDR 5).
 - Masked API key fields; keys can be changed while you play.
 - **Inject** and **Deactivate** for a prepared game session.
@@ -35,7 +36,7 @@ You only need the installer from Releases. The folders here contain source code,
 ## Quick start
 
 1. Download and run the installer, then open StatsRader.
-2. Enter your own Hypixel and Urchin API keys and click **Save keys**.
+2. Enter your own Hypixel API key, optionally an Urchin and a Xadia key, and click **Save**.
 3. Either click **Start Badlion** in StatsRader, or turn on **Always start Badlion with StatsRader** and start Badlion as usual.
 4. Start Minecraft **1.8.9**, click **Inject** in StatsRader and press **Tab** on Hypixel.
 5. Adjust the display with **`/config`**.
@@ -48,7 +49,7 @@ Badlion blocks connecting to a game that is already running, and StatsRader does
 
 Settings are stored in `%LOCALAPPDATA%\BedwarsTab\settings.properties`, the in-game part in `%LOCALAPPDATA%\BedwarsTab\app`. Keys are masked in the input fields but stored as plain text in the local settings file. Do not upload or share this file or your logs.
 
-Hypixel keys are used for stats requests to Hypixel. Urchin requests use the documented player API with `sources=GAME`; the API returns tags for a player. A tag is a provider's marking and not proof of cheating on its own. The Urchin integration uses the [official Urchin API](https://docs.urchin.ws/).
+Hypixel keys are used for stats requests to Hypixel. The blacklists you fill in are asked for the tags of the players in your game: [Urchin](https://urchin.gg/docs) and [Xadia](https://xadia.club/docs). You get a key from their Discord bots; the invites are on [urchin.gg](https://urchin.gg/) and [xadia.club](https://xadia.club/). A tag is a provider's marking and not proof of cheating on its own.
 
 ## Status
 
@@ -63,4 +64,4 @@ The desktop app lives in [`desktop/`](desktop) (Rust/Tauri, UI in HTML/CSS). `to
 
 Third-party components: [desktop/THIRD-PARTY.txt](desktop/THIRD-PARTY.txt) (desktop app since 0.4) and [packaging/THIRD-PARTY.txt](packaging/THIRD-PARTY.txt) (former Java app).
 
-Badlion, Minecraft and OptiFine client files are not included. StatsRader is not an official product of Badlion, Hypixel, Mojang or Urchin.
+Badlion, Minecraft and OptiFine client files are not included. StatsRader is not an official product of Badlion, Hypixel, Mojang or any of the blacklists.

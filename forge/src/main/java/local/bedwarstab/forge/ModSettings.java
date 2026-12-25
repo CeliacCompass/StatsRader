@@ -19,7 +19,8 @@ final class ModSettings {
     private volatile int background, savedBackground;
     private volatile int menuKey;
     private volatile ServerHosts hosts;
-    private String message = "§7Changes are applied and saved immediately";
+    private static final String READY = "§7Changes are applied and saved immediately";
+    private String message = READY;
 
     ModSettings(Path root, ModStats stats) throws IOException {
         this.root = root; this.stats = stats;
@@ -34,8 +35,9 @@ final class ModSettings {
     int background() { return background; }
     ServerHosts hosts() { return hosts; }
 
-    /** Labels for every toggle plus a status line last; id < 0 only reads. */
+    /** Labels for every toggle plus a status line last; -1 only reads, -2 also clears the last message (a page was opened). */
     synchronized String[] action(int id) {
+        if (id == -2) message = READY;
         Category[] categories = Category.values();
         if (id >= 0 && id < categories.length) {
             DisplaySettings next = stats.displaySettings().toggle(categories[id]);
@@ -45,8 +47,13 @@ final class ModSettings {
             boolean next = !nametagStats;
             try { DisplaySettings.update(root, p -> p.setProperty("showNametagStats", Boolean.toString(next))); nametagStats = next; message = "§aNametag stats saved"; }
             catch (IOException e) { message = "§cSaving failed – nametag setting unchanged"; }
+        } else if (id > categories.length && id <= categories.length + ModStats.listCount()) {
+            try { stats.toggleList(id - categories.length - 1); message = "§aBlacklists saved"; }
+            catch (IOException e) { message = "§cSaving failed – blacklists unchanged"; }
         }
-        String[] labels = new String[categories.length + 2];
+        // Categories, nametag stats, one switch per blacklist, status line.
+        String[] labels = new String[categories.length + ModStats.listCount() + 2];
+        for (int i = 0; i < ModStats.listCount(); i++) labels[categories.length + 1 + i] = stats.listLabel(i);
         for (Category category : categories)
             labels[category.ordinal()] = category.label + ": " + (stats.displaySettings().enabled(category) ? "§aON" : "§cOFF");
         labels[categories.length] = "Nametag stats: " + (nametagStats ? "§aON" : "§cOFF");
@@ -66,7 +73,19 @@ final class ModSettings {
         return stats.alertText(stars);
     }
 
-    /** Live preview while dragging; saved once on release. */
+    /** Typed key (0 = Hypixel, then the blacklists); null only reads. Returns the label, never the value; null: not saved. */
+    synchronized String credential(int which, String input) {
+        if (which < 0 || which >= ModStats.credentialCount()) return null;
+        if (input != null && !input.trim().isEmpty()) {
+            try {
+                String problem = stats.saveCredential(which, input);
+                if (problem != null) { message = "§c" + problem; return null; }
+                message = stats.credentialSaved(which);
+            } catch (IOException e) { message = "§cSaving failed – keys unchanged"; return null; }
+        }
+        return stats.credentialLabel(which);
+    }
+
     /** LWJGL code of the key that opens /config in game; 0 when none is set. */
     int menuKeyCode() { return menuKey; }
     /** /config menu key button: -1 reads the label, 0 removes the key, 2..255 saves that LWJGL key code. */
@@ -87,6 +106,7 @@ final class ModSettings {
         return name == null || name.isEmpty() ? "#" + code : name;
     }
 
+    /** Live preview while dragging; saved once on release. */
     synchronized void previewBackground(int value) { background = Math.max(0, Math.min(100, value)); }
     synchronized void saveBackground() {
         int next = background;
@@ -95,11 +115,6 @@ final class ModSettings {
         catch (IOException e) { background = savedBackground; message = "§cSaving failed – background reset"; }
     }
 
-    /** Whether a key is saved; the value itself is never returned to the UI. */
-    boolean hasKey(String property) {
-        try { String value = DisplaySettings.read(root).getProperty(property, ""); return !value.trim().isEmpty(); }
-        catch (IOException e) { return false; }
-    }
     /** For players without the desktop app. The value is stored only in the local settings file. */
     void setKey(String property, String value) throws IOException {
         DisplaySettings.update(root, p -> { if (value.isEmpty()) p.remove(property); else p.setProperty(property, value); });

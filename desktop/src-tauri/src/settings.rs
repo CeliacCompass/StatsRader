@@ -63,6 +63,8 @@ pub fn timestamp() -> String {
 pub struct AppSettings {
     pub hypixel: String,
     pub urchin: String,
+    #[serde(default)]
+    pub xadia: String,
     pub mode: String,
     pub aliases: String,
 }
@@ -73,20 +75,37 @@ pub fn load(dir: &Path) -> Result<AppSettings, String> {
     Ok(AppSettings {
         hypixel: p.get_or("hypixelKey", "").to_string(),
         urchin: p.get_or("urchinKey", "").to_string(),
+        xadia: p.get_or("xadiaKey", "").to_string(),
         mode,
         aliases: p.get_or("hypixelAliases", "").to_string(),
     })
 }
 
+/// Same rules as Blacklists.normalize in the in-game part. Errors never contain the value.
+fn key(name: &str, input: &str) -> Result<String, String> {
+    let value = input.trim();
+    // Urchin and Xadia also hand out a ready-made Cubelify URL; take the key out of it.
+    let value = match value.find("?key=").or_else(|| value.find("&key=")) {
+        Some(at) if value.contains("://") => value[at + 5..].split('&').next().unwrap_or(""),
+        _ => value,
+    };
+    let bad = value.len() > 600 || value.contains("://") || !value.chars().all(|c| c.is_ascii_graphic()) || (value.is_empty() && !input.trim().is_empty());
+    if bad { Err(format!("{name}: this is not a valid key")) } else { Ok(value.to_string()) }
+}
 /// Same fields as the Java app's "Keys speichern"; also drops the retired `seraphKey`.
 pub fn save(dir: &Path, settings: &AppSettings) -> Result<(), String> {
     if !MODE_IDS.contains(&settings.mode.as_str()) { return Err("Unknown Bedwars mode".into()); }
     let aliases = hosts::setting(&settings.aliases)?;
-    let (hypixel, urchin) = (settings.hypixel.trim().to_string(), settings.urchin.trim().to_string());
+    let hypixel = settings.hypixel.trim().to_string();
+    let lists = [
+        ("urchinKey", key("Urchin", &settings.urchin)?),
+        ("xadiaKey", key("Xadia", &settings.xadia)?),
+    ];
     update(dir, |p| {
         p.set("hypixelKey", &hypixel);
-        p.set("urchinKey", &urchin);
-        p.remove("seraphKey");
+        for (name, value) in &lists { p.set(name, value); }
+        // Retired lists, the links only existed in a test build.
+        for name in ["seraphKey", "antisniperLink", "caramelLink", "winstreakLink"] { p.remove(name); }
         p.set("mode", &settings.mode);
         p.set("hypixelAliases", &aliases);
         Ok(())
@@ -129,11 +148,26 @@ mod tests {
     fn invalid_alias_or_mode_leaves_file_untouched() {
         let dir = temp_dir();
         fs::write(dir.join("settings.properties"), "hypixelKey=keep\n").unwrap();
-        let bad = AppSettings { hypixel: "new".into(), urchin: String::new(), mode: "overall".into(), aliases: "https://evil".into() };
+        let bad = AppSettings { hypixel: "new".into(), mode: "overall".into(), aliases: "https://evil".into(), ..AppSettings::default() };
         assert!(save(&dir, &bad).is_err());
         let bad_mode = AppSettings { mode: "solo".into(), ..AppSettings::default() };
         assert!(save(&dir, &bad_mode).is_err());
         assert_eq!(read(&dir).unwrap().get("hypixelKey"), Some("keep"));
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn blacklist_keys_are_checked() {
+        let dir = temp_dir();
+        let good = AppSettings { mode: "overall".into(), urchin: " u-1 ".into(), xadia: "https://xadia.club/cubelify?key=x-1&id={{id}}".into(), ..AppSettings::default() };
+        save(&dir, &good).unwrap();
+        let s = load(&dir).unwrap();
+        assert_eq!((s.urchin.as_str(), s.xadia.as_str()), ("u-1", "x-1"));
+        for wrong in ["https://a.example", "two words", "secret-ä"] {
+            let error = save(&dir, &AppSettings { mode: "overall".into(), urchin: wrong.into(), ..AppSettings::default() }).unwrap_err();
+            assert_eq!(error, "Urchin: this is not a valid key"); // never the value itself
+        }
+        assert_eq!(load(&dir).unwrap().urchin, "u-1");
         fs::remove_dir_all(dir).ok();
     }
 
