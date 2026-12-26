@@ -173,6 +173,12 @@ public class IntegrationTest {
         chat.submit("/bwconfig", 156); if (ave.A().m == null || chat.forwarded != 1) throw new AssertionError("alias/numpad Enter");
         ave.A().m.key(1); if (ave.A().m != null) throw new AssertionError("Escape did not close");
         menuKey(chat, Path.of(args[0], "state/settings.properties"));
+        // /statsbw is handled locally: the chat closes and nothing is forwarded to the server.
+        int before = ave.A().q.d().messages.size();
+        ave.A().a((axu) chat); chat.submit("/statsbw", 28);
+        if (chat.forwarded != 1 || ave.A().m != null) throw new AssertionError("/statsbw was sent to the server or left the chat open");
+        for (int i = 0; i < 40 && ave.A().q.d().messages.size() == before; i++) { ave.A().s(); Thread.sleep(50); }
+        if (!ave.A().q.d().messages.get(before).contains("Usage: §f/statsbw")) throw new AssertionError("/statsbw answer missing in the chat");
         Boot.agentmain("attach|" + args[0], TestAgent.instrumentation);
         if (!opacity.invoke(null, -1).equals(50)) throw new AssertionError("agent reload forgot saved opacity");
         String second = tab.a(player);

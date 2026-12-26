@@ -14,10 +14,12 @@ import local.bedwarstab.config.DisplaySettings.Category;
  */
 public final class ModStats implements AutoCloseable {
     private final StatsService service;
+    private final StatsLookup lookups;
 
     public ModStats(Path dataRoot, Consumer<String> log) throws IOException {
         StatsService.logger = log;
         service = new StatsService(dataRoot);
+        lookups = new StatsLookup(service);
     }
 
     public DisplaySettings displaySettings() { return service.displaySettings(); }
@@ -33,6 +35,11 @@ public final class ModStats implements AutoCloseable {
         StatsService.AlertStats stats = service.alertStats(uuid);
         return stats == null ? null : new Alert(stats.stars(), stats.fkdr(), stats.coloredText(), stats.qualifies());
     }
+    /** Chat line for a player blacklisted for cheating; null while unknown, "" when there is nothing to report. */
+    public String cheaterLine(UUID uuid, String coloredName) { return service.cheaterLine(uuid, coloredName); }
+    /** "/statsbw NAME", see StatsLookup: start on the game thread, then print what {@link #lookupLines} returns. */
+    public void startLookup(String name, UUID online, String color) { lookups.start(name, online, color); }
+    public List<String> lookupLines() { return lookups.poll(); }
     /** "pending", "npc", "nick_or_unavailable" or an error state. */
     public String alertState(UUID uuid) { return service.alertState(uuid); }
     /** Lobby alert limits as typed in /config ("400", "5"). */

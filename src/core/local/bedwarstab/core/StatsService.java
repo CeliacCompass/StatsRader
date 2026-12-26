@@ -65,7 +65,8 @@ public final class StatsService implements AutoCloseable {
         ParsedStats stats;
         volatile long statsDue, seen = System.currentTimeMillis();
         boolean queued;
-        boolean alertWanted;
+        /** Asked for by an alert or a lookup, so it loads even when its Tab columns are hidden. */
+        boolean alertWanted, listWanted;
         int pendingRequests;
     }
     public StatsService(Path root) throws IOException {
@@ -122,7 +123,7 @@ public final class StatsService implements AutoCloseable {
         for (int i = 0; i < lists.length; i++) active[i] = lists[i].active();
         return Blacklists.cell(entry.lists, active);
     }
-    /** Request Bedwars counters for an in-game alert, even when their tab columns are hidden. */
+    /** Request Bedwars counters and blacklist tags for a chat message, even when their tab columns are hidden. */
     void requestAlertStats(UUID uuid) {
         if (uuid == null || uuid.version() != 4) return;
         synchronized (cache) {
@@ -132,11 +133,87 @@ public final class StatsService implements AutoCloseable {
                 if (cache.size() >= 512) { Iterator<UUID> iterator = cache.keySet().iterator(); iterator.next(); iterator.remove(); }
                 entry = new Entry(); cache.put(uuid, entry);
             }
-            entry.seen = clock.getAsLong();
-            entry.alertWanted = true;
-            if (entry.stats == null && !entry.queued && entry.statsDue != Long.MAX_VALUE && clock.getAsLong() >= entry.statsDue)
+            long now = clock.getAsLong();
+            entry.seen = now;
+            entry.alertWanted = entry.listWanted = true;
+            if (!entry.queued && ((entry.stats == null && entry.statsDue != Long.MAX_VALUE && now >= entry.statsDue) || listsDue(entry, now)))
                 entry.queued = queue.offer(uuid);
         }
+    }
+    // ---------- cheater alert and /statsbw ----------
+    long now() { return clock.getAsLong(); }
+    /** Name to UUID, for players who are not in the Tab list. Mojang's public service; no key is sent. */
+    Reply profile(String name) { return transport.fetch("https://api.mojang.com/users/profiles/minecraft/" + name, "", ""); }
+    /**
+     * Chat line for a player at least one blacklist reports for cheating, with stats and all tags. Null while that is
+     * not known yet (also after a temporary error, which is asked again); "" when there is nothing to report.
+     */
+    String cheaterLine(UUID uuid, String coloredName) {
+        if (uuid == null || uuid.version() != 4) return "";
+        synchronized (cache) {
+            Entry entry = cache.get(uuid);
+            boolean cheater = false, open = false;
+            for (ListState list : lists) {
+                if (!list.active()) continue;
+                Blacklists.Result result = entry == null ? null : entry.lists[list.provider.ordinal()];
+                if (result == null || (result.error != null && entry.listDue[list.provider.ordinal()] != Long.MAX_VALUE)) open = true;
+                else if (result.tags.containsKey(Blacklists.Kind.CHEAT)) cheater = true;
+            }
+            if (!cheater) return open ? null : "";
+            String state = alertState(uuid);
+            if (state.equals("pending")) return null;
+            AlertStats stats = alertStats(uuid);
+            return CHAT_PREFIX + coloredName + (stats == null ? "" : " " + stats.coloredText()) + " §cis blacklisted: " + blacklistCell(entry);
+        }
+    }
+    /** Like requestAlertStats; a new lookup first drops an answer that is due for a refresh. */
+    void requestLookup(UUID uuid, boolean first) {
+        synchronized (cache) {
+            Entry entry = cache.get(uuid);
+            if (first && entry != null && !entry.queued && entry.pendingRequests <= 0 && clock.getAsLong() >= entry.statsDue) cache.remove(uuid);
+            requestAlertStats(uuid);
+        }
+    }
+    /** The answer to /statsbw, or null while something is still loading; {@code late} answers with what is there. */
+    List<String> lookupLines(UUID uuid, String coloredName, boolean late) {
+        synchronized (cache) {
+            Entry entry = cache.get(uuid);
+            String state = alertState(uuid);
+            if (!late && (entry == null || state.equals("pending") || listsDue(entry, clock.getAsLong()))) return null;
+            List<String> lines = new ArrayList<>();
+            if (entry != null && state.equals("ready")) {
+                lines.add(CHAT_PREFIX + entry.stats.fields.get(Category.STARS) + " " + coloredName);
+                lines.add(CHAT_PREFIX + statList(entry.stats, Category.FKDR, Category.WLR, Category.BBLR, Category.KDR));
+                lines.add(CHAT_PREFIX + statList(entry.stats, Category.WINS, Category.FINAL_KILLS, Category.BEDS_BROKEN));
+            } else lines.add(CHAT_PREFIX + coloredName + "§7: " + lookupProblem(state));
+            lines.add(CHAT_PREFIX + "§7Blacklist: " + lookupTags(entry));
+            return lines;
+        }
+    }
+    private static String statList(ParsedStats stats, Category... columns) {
+        StringBuilder line = new StringBuilder();
+        for (Category column : columns) {
+            String value = stats.fields.get(column);
+            line.append(line.length() == 0 ? "" : "  ").append("§7").append(ColumnOrder.header(column)).append(' ').append(value, 0, value.indexOf(' '));
+        }
+        return line.toString();
+    }
+    private static String lookupProblem(String state) {
+        switch (state) {
+            case "nick_or_unavailable": return "§eno Hypixel profile";
+            case "api_auth_error": return "§cHypixel key expired or invalid – /config → API keys";
+            case "api_key_missing": return "§eno Hypixel key – /config → API keys";
+            case "api_rate_limited": return "§eHypixel request limit reached, try again soon";
+            case "pending": return "§eHypixel did not answer in time";
+            default: return "§eHypixel stats are not available right now";
+        }
+    }
+    private String lookupTags(Entry entry) {
+        boolean active = false;
+        for (ListState list : lists) active |= list.active();
+        if (!active) return "§8not set up";
+        String cell = entry == null ? "§8…" : blacklistCell(entry);
+        return cell.equals("§8–") ? "§ano tags" : cell.equals("§8…") ? "§eno answer in time" : cell;
     }
     /** Queue player stats for rendering without ever waiting on the render thread. */
     String nametagStats(UUID uuid) {
@@ -184,8 +261,9 @@ public final class StatsService implements AutoCloseable {
         if (uuid != null && uuid.version() != 4) return "nick_or_unavailable";
         synchronized (cache) {
             Entry entry = cache.get(uuid);
-            // Loaded stats are ready even while a blacklist request for the same player is still running.
+            // Hypixel's answer counts even while a blacklist request for the same player is still running.
             if (entry != null && entry.stats != null && entry.stats.status == null) return "ready";
+            if (entry != null && entry.stats != null && entry.stats.status.contains("NICK")) return "nick_or_unavailable";
             if (entry == null || entry.statsDue == 0 || entry.queued || entry.pendingRequests > 0) return "pending";
             if (entry.stats != null && entry.stats.status != null) {
                 String result = entry.stats.status.toUpperCase(Locale.ROOT);
@@ -294,7 +372,7 @@ public final class StatsService implements AutoCloseable {
                 boolean recent = now - entry.seen <= 15000;
                 stats = recent && (display.anyStats() || entry.alertWanted) && now >= entry.statsDue;
                 // A blacklist without a free slot is skipped; the player is queued again by the next Tab render.
-                if (recent && display.enabled(Category.BLACKLIST)) for (ListState list : lists)
+                if (recent && (display.enabled(Category.BLACKLIST) || entry.listWanted)) for (ListState list : lists)
                     if (list.active() && now >= entry.listDue[list.provider.ordinal()] && list.requests.getQueue().remainingCapacity() > 0) due.add(list);
                 int count = (stats ? 1 : 0) + due.size();
                 if (count == 0) { entry.queued = false; continue; }
@@ -344,7 +422,7 @@ public final class StatsService implements AutoCloseable {
         int index = list.provider.ordinal();
         long now = clock.getAsLong();
         synchronized (cache) {
-            if (closed || now - entry.seen > 15000 || !display.enabled(Category.BLACKLIST) || !list.active() || now < entry.listDue[index]) return;
+            if (closed || now - entry.seen > 15000 || (!display.enabled(Category.BLACKLIST) && !entry.listWanted) || !list.active() || now < entry.listDue[index]) return;
         }
         String credential = list.credential;
         if (list.gate.invalidKey) { listResult(list, credential, entry, Blacklists.Result.error("AUTH"), Long.MAX_VALUE); return; }
@@ -599,7 +677,7 @@ public final class StatsService implements AutoCloseable {
             }
             conn.setConnectTimeout(5000); conn.setReadTimeout(5000); conn.setInstanceFollowRedirects(false);
             if (!header.isEmpty()) conn.setRequestProperty(header, key);
-            conn.setRequestProperty("User-Agent", "StatsRader/0.4.11");
+            conn.setRequestProperty("User-Agent", "StatsRader/0.4.12");
             conn.setRequestProperty("Accept", "application/json");
             int code = conn.getResponseCode();
             String body = "";

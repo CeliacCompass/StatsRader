@@ -86,7 +86,48 @@ public class AutoWhoAlertTest {
             check(saved.getProperty("hypixelKey").equals("test-only"), "stepping a limit keeps the other settings");
             who.close();
         }
+        cheaters(Path.of(args[0]), loader);
         System.out.println("PASS: match-only chat alerts, nick detection, thresholds, team and deduplication");
+    }
+    /** Blacklisted cheaters are announced with stats and tag, once, below the limits and with the column hidden. */
+    private static void cheaters(Path base, ClassLoader loader) throws Exception {
+        Path root = Files.createTempDirectory(base, "cheater-");
+        Properties settings = new Properties(); settings.setProperty("hypixelKey", "test-only"); settings.setProperty("urchinKey", "u"); settings.setProperty("xadiaKey", "x");
+        for (DisplaySettings.Category category : DisplaySettings.Category.values()) settings.setProperty(category.key, "false");
+        DisplaySettings.write(root, settings);
+        java.util.concurrent.atomic.AtomicLong skew = new java.util.concurrent.atomic.AtomicLong();
+        AtomicInteger failures = new AtomicInteger(1);
+        try (StatsService stats = new StatsService(root, (url, header, key) -> {
+            String body = "{\"tags\":[]}";
+            if (url.contains("hypixel")) body = url.contains(STARS.toString().replace("-", "")) ? player(450, 20, 10) : player(50, 10, 10);
+            else if (url.contains("xadia") && url.contains(FKDR.toString()) && failures.getAndDecrement() > 0) return new StatsService.Reply(503, "", "", "", "");
+            else if (url.contains("xadia") && (url.contains(STARS.toString()) || url.contains(FKDR.toString()))) body = "{\"tags\":[{\"type\":\"closet_cheater\"}]}";
+            else if (url.contains("urchin") && url.contains(STARS.toString())) body = "{\"tags\":[{\"tag_type\":\"blatant_cheater\"},{\"tag_type\":\"sniper\"}]}";
+            else if (url.contains("urchin") && url.contains(BORDER.toString())) body = "{\"tags\":[{\"tag_type\":\"sniper\"}]}";
+            return new StatsService.Reply(200, body, "", "", "");
+        }, () -> System.currentTimeMillis() + skew.get(), false)) {
+            AutoWho who = new AutoWho(loader, ServerHosts.parse(""), stats);
+            Class<?> mcType = Class.forName("ave", true, loader);
+            Object mc = mcType.getMethod("A").invoke(null), network = mcType.getField("network").get(mc);
+            @SuppressWarnings("unchecked") List<Object> players = (List<Object>) network.getClass().getField("players").get(network);
+            players.clear(); messages(mc).clear();
+            players.add(info(loader, "StrongCheater", STARS, "aqua"));
+            players.add(info(loader, "LateCheater", FKDR, "red"));
+            players.add(info(loader, "OnlySniper", BORDER, "pink"));
+            players.add(info(loader, "Clean", NICK, "green"));
+            tickFor(who, mc, stats, 2600); // the match sidebar of the first part is still there
+            List<String> plain = messages(mc).stream().map(AutoWhoAlertTest::plain).toList();
+            check(plain.equals(List.of("[StatsRader] StrongCheater 2.00/[450✫] is blacklisted: CHEAT UX SNIPER U")), "one line with stats and every tag; snipers and clean players are not announced: " + plain);
+            check(messages(mc).get(0).startsWith("§8[§aStatsRader§8] §bStrongCheater "), "team colour");
+            skew.set(61000); tickFor(who, mc, stats, 700);
+            plain = messages(mc).stream().map(AutoWhoAlertTest::plain).toList();
+            check(plain.size() == 2 && plain.get(1).equals("[StatsRader] LateCheater 1.00/[50✫] is blacklisted: CHEAT X"), "a list that failed is asked again: " + plain);
+            tickFor(who, mc, stats, 700); check(messages(mc).size() == 2, "each cheater is announced once");
+            who.lookup(mc, "/statsbw strongcheater", "strongcheater"); tickFor(who, mc, stats, 700);
+            check(messages(mc).size() == 6 && messages(mc).get(2).endsWith("§bStrongCheater") && plain(messages(mc).get(5)).equals("[StatsRader] Blacklist: CHEAT UX SNIPER U"), "/statsbw prints the lobby player: " + messages(mc));
+            check(sentHistory(mc).equals(List.of("/statsbw strongcheater")), "the typed command can be recalled with the arrow keys");
+            who.close();
+        }
     }
     private static Object info(ClassLoader loader, String name, UUID uuid, String teamName) throws Exception {
         Object team = newTeam(loader, ""); team.getClass().getField("registeredName").set(team, teamName);

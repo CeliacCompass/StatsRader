@@ -49,17 +49,28 @@ final class GameConfig {
     static boolean isCommand(String text) {
         return text != null && (text.trim().equalsIgnoreCase("/config") || text.trim().equalsIgnoreCase("/bwconfig"));
     }
+    interface Lookup { void run(Object minecraft, String typed, String name) throws ReflectiveOperationException; }
+    /** Runs /statsbw; set by the agent once the chat output is ready. */
+    volatile Lookup lookup;
     Class<?> uiClass(String name) throws ClassNotFoundException { return Class.forName(name, false, screens); }
     boolean chat(Object chatScreen, int key) {
         if (key != 28 && key != 156) return false;
         boolean recognized = false;
         try {
-            recognized = isCommand((String) inputText.invoke(input.get(chatScreen)));
+            String text = (String) inputText.invoke(input.get(chatScreen));
+            String name = lookup == null ? null : StatsLookup.nameIn(text);
+            recognized = name != null || isCommand(text);
             if (!recognized) return false;
+            if (name != null) {
+                Object mc = minecraft.invoke(null);
+                display.invoke(mc, new Object[]{null}); // closes the chat like a sent message
+                lookup.run(mc, text.trim(), name);
+                return true;
+            }
             display.invoke(minecraft.invoke(null), screen.newInstance());
             return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            Agent.log("Config menu failed: " + e.getClass().getSimpleName());
+            Agent.log("Local command failed: " + e.getClass().getSimpleName());
             return recognized; // Never send a recognized local command on failure.
         }
     }

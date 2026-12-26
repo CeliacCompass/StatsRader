@@ -94,6 +94,7 @@ public class WorkerTest {
         liveCredentials(root, clock);
         independentProviders(root.getParent());
         combinedLists(root.getParent());
+        lookups(root.getParent());
         quotaPacing();
         fullLobbyLoadsFast(root.getParent());
         System.out.println("PASS: " + checks + " worker lifecycle, cache and provider recovery checks (fake transport; no network)");
@@ -139,6 +140,62 @@ public class WorkerTest {
             check(service.saveCredential(2, "-") == null && !DisplaySettings.read(root).containsKey("xadiaKey"), "key removed");
             service.pump(); check(service.listLabel(1).contains("no key"), "label without key");
         }
+    }
+    /** /statsbw: names, stats, tags, problems and hidden columns. */
+    static void lookups(Path base) throws Exception {
+        check(StatsLookup.nameIn("/statsbw Notch").equals("Notch") && StatsLookup.nameIn("  /StatsBW   a_1 ").equals("a_1"), "command with a name");
+        for (String wrong : new String[]{"/statsbw", "/statsbw two names", "/statsbw ../x", "/statsbw seventeen_letters"}) check(StatsLookup.nameIn(wrong).isEmpty(), "usage: " + wrong);
+        for (String other : new String[]{"/statsbwx Notch", "hi /statsbw Notch", "", "/stats Notch"}) check(StatsLookup.nameIn(other) == null, "ordinary chat untouched: " + other);
+        Path root = Files.createTempDirectory(base, "lookup-");
+        Properties p = new Properties(); p.setProperty("hypixelKey", "h-key"); p.setProperty("urchinKey", "u-key"); p.setProperty("xadiaKey", "x-key");
+        for (Category category : Category.values()) p.setProperty(category.key, "false"); // works with every column hidden
+        DisplaySettings.write(root, p);
+        AtomicLong clock = new AtomicLong(1000000);
+        AtomicReference<StatsService.Reply> hypixel = new AtomicReference<>(reply(200, PLAYER));
+        AtomicInteger names = new AtomicInteger(), stats = new AtomicInteger();
+        StatsService.Transport transport = (url, header, key) -> {
+            String host = java.net.URI.create(url).getHost();
+            if (host.equals("api.mojang.com")) {
+                names.incrementAndGet();
+                if (!header.isEmpty() || !key.isEmpty()) throw new AssertionError("no key may go to Mojang");
+                if (url.endsWith("/nobody")) return reply(404, "");
+                if (url.endsWith("/offline")) return reply(0, "");
+                return reply(200, "{\"id\":\"" + FIRST.toString().replace("-", "") + "\",\"name\":\"RealName\"}");
+            }
+            if (host.equals("api.hypixel.net")) { stats.incrementAndGet(); return hypixel.get(); }
+            return reply(200, host.equals("xadia.club") ? "{\"tags\":[{\"type\":\"blatant_cheater\",\"verified\":true}]}" : CLEAR);
+        };
+        try (StatsService service = new StatsService(root, transport, clock::get, false)) {
+            StatsLookup lookup = new StatsLookup(service);
+            lookup.start("realname", null, "§c"); lookup.start("REALNAME", null, "§c");
+            List<String> lines = finish(lookup, service);
+            List<String> plain = lines.stream().map(s -> s.replaceAll("§.", "")).toList();
+            check(plain.equals(List.of("[StatsRader] [0✫] RealName", "[StatsRader] FKDR 4.00  WLR ∞  BBLR 0.00  KDR 0.00",
+                "[StatsRader] Wins 7  Finals 12  Beds 0", "[StatsRader] Blacklist: CHEAT X")), "stats and tags in the chat: " + plain);
+            check(lines.get(1).contains("§7FKDR §a4.00") && names.get() == 1, "Tab colours; the same name twice is one lookup");
+            lookup.start("RealName", FIRST, "§b"); lines = finish(lookup, service);
+            check(lines.get(0).endsWith("§bRealName") && names.get() == 1 && stats.get() == 1, "a player in the lobby needs no name lookup, recent stats are reused");
+            clock.addAndGet(301000); lookup.start("RealName", FIRST, "§b"); finish(lookup, service);
+            check(stats.get() == 2, "old stats are loaded again");
+            lookup.start("nobody", null, "§f"); check(finish(lookup, service).get(0).contains("No Minecraft player is called §fnobody"), "unknown name");
+            lookup.start("offline", null, "§f"); check(finish(lookup, service).get(0).contains("failed (NET)"), "network problem is named");
+            lookup.start("", null, "§f"); check(lookup.poll().equals(List.of(StatsLookup.USAGE)), "usage without a name");
+            lookup.start("Hidden", UUID.fromString("00000000-0000-1000-8000-000000000001"), "§a");
+            check(lookup.poll().equals(List.of("§8[§aStatsRader§8] §aHidden §7is §enicked§7.")), "nicked player in the lobby");
+            hypixel.set(reply(403, "")); clock.addAndGet(301000); lookup.start("RealName", FIRST, "§b"); lines = finish(lookup, service);
+            check(lines.size() == 2 && lines.get(0).contains("key expired") && lines.get(1).contains("CHEAT"), "tags still appear when the Hypixel key is rejected: " + lines);
+            lookup.start("Slow", SECOND, "§b"); check(lookup.poll().isEmpty(), "nothing is printed while loading");
+            clock.addAndGet(StatsLookup.TIMEOUT_MILLIS); lines = lookup.poll();
+            check(lines.size() == 2 && lines.get(0).contains("in time") && lines.get(1).contains("no answer in time"), "a slow answer is reported, never as clean: " + lines);
+        }
+    }
+    private static List<String> finish(StatsLookup lookup, StatsService service) throws Exception {
+        for (int i = 0; i < 200; i++) {
+            List<String> lines = lookup.poll();
+            if (!lines.isEmpty()) return lines;
+            service.pump(); Thread.sleep(10);
+        }
+        throw new AssertionError("lookup never finished");
     }
     /** Bursts while the provider reports quota, spreads the last requests, fixed interval without headers. */
     static void quotaPacing() {

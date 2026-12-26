@@ -103,6 +103,7 @@ public final class Agent {
             AutoWho who = autoWho; GameConfig config = gameConfig;
             Bridge.tickHandler = minecraft -> { try { who.tick(minecraft); } finally { config.tick(minecraft); } };
             Bridge.menuKeyHandler = gameConfig::menuKey;
+            config.lookup = who::lookup;
             Bridge.nametagHandler = Agent::nametag;
             try {
                 worldNameTags = new WorldNameTags(gameLoader);

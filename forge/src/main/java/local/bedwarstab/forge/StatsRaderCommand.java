@@ -55,6 +55,7 @@ final class StatsRaderCommand extends CommandBase {
     private static void help(ICommandSender sender) {
         say(sender, "§a§lStatsRader");
         say(sender, "§f/config §7– open the settings");
+        say(sender, "§f/statsbw <player> §7– Bed Wars stats and blacklist tags in the chat");
         say(sender, "§f/statsrader key <Hypixel key> §7– save your API key");
         say(sender, "§f/statsrader urchin <Urchin key> §7– save your Urchin key");
         say(sender, "§f/statsrader mode <overall|solo|doubles|3s|4s|4v4>");

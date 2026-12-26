@@ -21,7 +21,7 @@ import org.apache.logging.log4j.Logger;
     clientSideOnly = true, acceptedMinecraftVersions = "[1.8.9]")
 public final class StatsRaderMod {
     public static final String ID = "statsrader";
-    public static final String VERSION = "0.4.7";
+    public static final String VERSION = "0.4.8";
     static final Logger LOG = LogManager.getLogger("StatsRader");
     private ModSettings settings;
     private volatile boolean openConfig;
@@ -36,7 +36,11 @@ public final class StatsRaderMod {
             // Each feature starts on its own: one that fails leaves the others (and /config) working.
             feature("Tab table", () -> MinecraftForge.EVENT_BUS.register(new TabRenderer(stats, settings, guard)));
             feature("nametag stats", () -> MinecraftForge.EVENT_BUS.register(new NametagRenderer(stats, settings, guard)));
-            feature("auto /who and alerts", () -> MinecraftForge.EVENT_BUS.register(new MatchWatcher(stats, guard)));
+            feature("auto /who and alerts", () -> {
+                MatchWatcher watcher = new MatchWatcher(stats, guard);
+                MinecraftForge.EVENT_BUS.register(watcher);
+                ClientCommandHandler.instance.registerCommand(new LookupCommand(watcher));
+            });
             MinecraftForge.EVENT_BUS.register(this);
             ClientCommandHandler.instance.registerCommand(new StatsRaderCommand(settings, () -> openConfig = true));
             Runtime.getRuntime().addShutdownHook(new Thread(stats::close, "StatsRader-Shutdown"));

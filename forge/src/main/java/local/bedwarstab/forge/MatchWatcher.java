@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 /**
  * Same behaviour as the Badlion version: sends /who once when a Bed Wars round starts (recognised from the sidebar),
  * then announces every player above 400 stars or 5 FKDR once per round, and players Hypixel has no profile for as
- * nicked. Runs on the client tick; the stats themselves are fetched in the background.
+ * nicked, and players blacklisted for cheating. Also prints the answers to /statsbw. Runs on the client tick; the stats themselves are fetched in the background.
  */
 final class MatchWatcher {
     private final Minecraft mc = Minecraft.getMinecraft();
@@ -24,6 +24,8 @@ final class MatchWatcher {
     private final HypixelGuard guard;
     private final ModStats.Rounds rounds = new ModStats.Rounds();
     private final Set<UUID> evaluated = new HashSet<UUID>();
+    /** Players whose blacklist answers are in (and reported, when one of them is for cheating). */
+    private final Set<UUID> listChecked = new HashSet<UUID>();
     private World alertWorld;
     private boolean roundActive;
     private long nextCheck;
@@ -36,7 +38,7 @@ final class MatchWatcher {
         long now = System.currentTimeMillis();
         if (now < nextCheck) return;
         nextCheck = now + 250;
-        try { check(now); }
+        try { for (String line : stats.lookupLines()) print(line); check(now); }
         catch (RuntimeException e) { StatsRaderMod.LOG.warn("Match check failed: {}", e.getClass().getSimpleName()); }
     }
 
@@ -59,7 +61,7 @@ final class MatchWatcher {
         if (ModStats.Rounds.waiting(title, lines)) clear();
         if (rounds.started(world, true, title, lines, now)) {
             mc.thePlayer.sendChatMessage("/who");
-            alertWorld = world; roundActive = true; evaluated.clear();
+            alertWorld = world; roundActive = true; evaluated.clear(); listChecked.clear();
             StatsRaderMod.LOG.info("Auto /who sent after Bed Wars match sidebar detected");
         }
         if (roundActive && alertWorld == world) checkPlayers();
@@ -70,10 +72,16 @@ final class MatchWatcher {
         if (mc.getNetHandler() == null) return;
         for (NetworkPlayerInfo info : mc.getNetHandler().getPlayerInfoMap()) {
             UUID uuid = info.getGameProfile().getId();
-            if (uuid == null || evaluated.contains(uuid)) continue;
+            if (uuid == null || (evaluated.contains(uuid) && listChecked.contains(uuid))) continue;
             stats.requestAlertStats(uuid);
-            ModStats.Alert alert = stats.alert(uuid);
             String name = info.getGameProfile().getName();
+            if (!listChecked.contains(uuid)) {
+                String line = stats.cheaterLine(uuid, teamColor(info) + name);
+                if (line != null) listChecked.add(uuid);
+                if (line != null && !line.isEmpty()) { evaluated.add(uuid); print(line); } // already contains the stats
+            }
+            if (evaluated.contains(uuid)) continue;
+            ModStats.Alert alert = stats.alert(uuid);
             if (alert == null) {
                 String state = stats.alertState(uuid);
                 if ("npc".equals(state)) { evaluated.add(uuid); continue; }
@@ -88,6 +96,19 @@ final class MatchWatcher {
         }
     }
 
+    /** "/statsbw NAME"; the answer is printed by a later tick. */
+    void lookup(String name) {
+        UUID online = null; String color = "§f", shown = name;
+        if (mc.getNetHandler() != null) for (NetworkPlayerInfo info : mc.getNetHandler().getPlayerInfoMap()) {
+            UUID uuid = info.getGameProfile().getId();
+            String found = info.getGameProfile().getName();
+            if (uuid == null || uuid.version() == 2 || !name.equalsIgnoreCase(found)) continue;
+            online = uuid; shown = found; color = teamColor(info); break;
+        }
+        stats.startLookup(shown, online, color);
+        nextCheck = 0;
+    }
+
     private void print(String message) {
         if (mc.thePlayer != null) mc.thePlayer.addChatMessage(new ChatComponentText(message));
     }
@@ -98,5 +119,5 @@ final class MatchWatcher {
         return team == null ? "§f" : ModStats.teamColor(team.getRegisteredName(), team.getColorPrefix());
     }
 
-    private void clear() { alertWorld = null; roundActive = false; evaluated.clear(); }
+    private void clear() { alertWorld = null; roundActive = false; evaluated.clear(); listChecked.clear(); }
 }

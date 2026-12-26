@@ -7,7 +7,8 @@ StatsRader as a regular Forge mod: Bed Wars stats right inside Minecraft, withou
 - **Tab list:** stats table with stars in Hypixel prestige colours, FKDR, BBLR, WLR, wins, finals, beds, blacklist tags (Urchin and Xadia in one column) and HP
 - **Nametags:** stars and FKDR as an extra line under other players' names. It follows Minecraft's own visibility rules, so there is no line for invisible players or hidden team names.
 - **Auto `/who`** when a Bed Wars round starts
-- **Chat notice** for strong opponents (by default over 400 stars or FKDR above 5; both limits can be changed in `/config`) and for nicked players
+- **Chat notice** for strong opponents (by default over 400 stars or FKDR above 5; both limits can be changed in `/config`) for nicked players and for players blacklisted for cheating
+- **`/statsbw <player>`** shows any player's Bed Wars stats and blacklist tags in your chat
 - **`/config`** with one page each for the Tab columns and their order, blacklists, API keys, lobby alerts and appearance
 - **Menu key:** choose a key under **Menu key** in `/config`; it then opens (and closes) the settings while you play
 
@@ -28,6 +29,7 @@ You can also use commands:
 | Command | What it does |
 |---|---|
 | `/config` | open the settings |
+| `/statsbw <player>` | show a player's Bed Wars stats and blacklist tags in your chat |
 | `/statsrader key <key>` | save your Hypixel API key |
 | `/statsrader urchin <key>` | save your Urchin key |
 | `/statsrader mode <overall\|solo\|doubles\|3s\|4s\|4v4>` | Bed Wars mode used for the stats |
@@ -39,7 +41,7 @@ If you also use the StatsRader desktop app, you don't have to enter anything twi
 
 - Keys are stored only on your PC and are never shown again in game.
 - StatsRader commands are handled locally by Forge and are never sent to the server.
-- The mod asks the Hypixel API and the blacklists you set up for the players in your game. No other data is sent.
+- The mod asks the Hypixel API and the blacklists you set up for the players in your game and those you look up. For `/statsbw`, the name of a player who is not in your lobby is sent to Mojang to find their account. No other data is sent.
 - The mod is only active on Hypixel and on addresses you explicitly allow.
 
 ## Hypixel rules
