@@ -3,7 +3,7 @@
   <h1>StatsRader</h1>
   <p>Your lobby. Your stats. At a glance.</p>
   <p>Bedwars statistics right in the Minecraft player list.</p>
-  <p><a href="https://rainstainn.github.io/StatsRader/"><b>Website</b></a> · <a href="https://github.com/RainStainn/StatsRader/releases/latest"><b>Download</b></a></p>
+  <p><a href="https://rainstainn.github.io/StatsRadar/"><b>Website</b></a> · <a href="https://github.com/RainStainn/StatsRader/releases/latest"><b>Download</b></a></p>
 </div>
 
 ## Download
